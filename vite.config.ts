@@ -9,7 +9,10 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			// NFR-01: inline route CSS into the SSR HTML so first paint does not wait
+			// for extra render-blocking stylesheet round trips on 4G.
+			inlineStyleThreshold: 10 * 1024
 		})
 	],
 	server: {
