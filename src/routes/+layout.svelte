@@ -1,7 +1,13 @@
 <script lang="ts">
+	import { onMount } from "svelte";
 	import type { LayoutProps } from "./$types";
+	import { logout, restoreSession, session } from "#lib/session.svelte";
 
 	let { children }: LayoutProps = $props();
+
+	onMount(() => {
+		void restoreSession();
+	});
 </script>
 
 <a class="skip-link" href="#main">Перейти до вмісту</a>
@@ -10,6 +16,13 @@
 	<a class="brand" href="/">Дизайнер</a>
 	<nav aria-label="Основна навігація">
 		<a href="/catalog">Каталог</a>
+		{#if session.user}
+			<span class="who">{session.user.fullName}</span>
+			<button type="button" onclick={() => void logout()}>Вийти</button>
+		{:else if session.restored}
+			<a href="/login">Вхід</a>
+			<a href="/register">Реєстрація</a>
+		{/if}
 	</nav>
 </header>
 
@@ -53,5 +66,17 @@
 
 	nav a {
 		color: #111111;
+	}
+
+	.who {
+		color: #555555;
+	}
+
+	nav button {
+		padding: 0.25rem 0.75rem;
+		border: 1px solid #111111;
+		background: transparent;
+		font: inherit;
+		cursor: pointer;
 	}
 </style>
