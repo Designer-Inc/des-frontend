@@ -26,5 +26,8 @@
 		"typescript": "^6.0.3",
 		"vite": "^8.3.0",
 		"wrangler": "^4.158.0"
+	},
+	"dependencies": {
+		"fabric": "6.9.1"
 	}
 }
