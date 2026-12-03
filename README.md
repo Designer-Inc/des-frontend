@@ -34,6 +34,8 @@ Cloudflare Worker `des-frontend`, custom domain `designer.r0ma.top`. У `wrangle
 
 `.github/workflows/frontend.yml`: `check` + `build` на push/PR, `deploy` на push у `main`.
 
+Після `deploy` job `lighthouse` проганяє Lighthouse CI на `https://designer.r0ma.top/catalog` (мобільний профіль, емуляція 4G, 3 прогони) і падає, якщо медіанний FCP > 1,5 с (NFR-01). Налаштування в `lighthouserc.json`, звіти зберігаються як artifact `lighthouse-report`.
+
 Потрібні GitHub Secrets:
 
 - `CLOUDFLARE_API_TOKEN`

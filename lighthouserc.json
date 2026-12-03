@@ -1,0 +1,24 @@
+{
+	"ci": {
+		"collect": {
+			"url": ["https://designer.r0ma.top/catalog"],
+			"numberOfRuns": 3,
+			"settings": {
+				"onlyCategories": ["performance"],
+				"chromeFlags": "--headless=new --no-sandbox"
+			}
+		},
+		"assert": {
+			"assertions": {
+				"first-contentful-paint": [
+					"error",
+					{ "maxNumericValue": 1500, "aggregationMethod": "median-run" }
+				]
+			}
+		},
+		"upload": {
+			"target": "filesystem",
+			"outputDir": ".lighthouseci"
+		}
+	}
+}
