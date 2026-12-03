@@ -41,11 +41,24 @@ export interface ProductVariant {
 	isActive: boolean;
 }
 
+/** Geometry per ADR-0004: offsets from the mockup's top-left corner, mockupPx = mm * mockupPxPerMm. */
+export interface PrintArea {
+	id: string;
+	name: string;
+	widthMm: number;
+	heightMm: number;
+	offsetXMm: number;
+	offsetYMm: number;
+	mockupPxPerMm: number;
+	minDpi: number;
+}
+
 export interface Product extends ProductSummary {
 	description: string | null;
 	isCustomizable: boolean;
 	images: ProductImage[];
 	variants: ProductVariant[];
+	printAreas: PrintArea[];
 }
 
 export interface ProductList {
