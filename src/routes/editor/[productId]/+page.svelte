@@ -2,6 +2,15 @@
 	import { onMount } from 'svelte';
 	import type { Canvas, FabricImage } from 'fabric';
 	import { ARTWORK_ACCEPT, ARTWORK_ERRORS, checkArtwork } from '#lib/editor/artwork';
+	import {
+		MIN_DPI,
+		MIN_IMAGE_SIDE_PX,
+		dpiLevel,
+		effectiveDpi,
+		isTooSmall,
+		unsafeSvgReason,
+		type DpiLevel
+	} from '#lib/editor/print-quality';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -21,6 +30,24 @@
 	let busy = $state(false);
 	let message = $state('');
 	let hasSelection = $state(false);
+	let quality = $state<{ dpi: number; level: DpiLevel } | null>(null);
+
+	function measureSelected(): { dpi: number; level: DpiLevel } | null {
+		if (!canvas || !fabric || !area) return null;
+
+		const object = canvas.getActiveObject();
+		if (!(object instanceof fabric.FabricImage) || !object.width) return null;
+
+		// Object width is in canvas px; mockupPxPerMm converts it to printed millimetres.
+		const printedWidthMm = (object.width * Math.abs(object.scaleX)) / area.mockupPxPerMm;
+		const dpi = effectiveDpi(object.width, printedWidthMm);
+
+		return dpi === null ? null : { dpi, level: dpiLevel(dpi) };
+	}
+
+	function updateQuality(): void {
+		quality = measureSelected();
+	}
 
 	onMount(() => {
 		if (!area || !canvasEl) return;
@@ -42,10 +69,14 @@
 				preserveObjectStacking: true
 			});
 
-			const updateSelection = () => (hasSelection = !!canvas?.getActiveObject());
+			const updateSelection = () => {
+				hasSelection = !!canvas?.getActiveObject();
+				updateQuality();
+			};
 			canvas.on('selection:created', updateSelection);
 			canvas.on('selection:updated', updateSelection);
 			canvas.on('selection:cleared', updateSelection);
+			canvas.on('object:modified', updateQuality);
 
 			// Scale the view to the available space; object coordinates stay in canvas px.
 			const fit = () => {
@@ -77,6 +108,14 @@
 			return;
 		}
 
+		if (file.type === 'image/svg+xml') {
+			const reason = unsafeSvgReason(await file.text());
+			if (reason) {
+				message = `SVG містить заборонений вміст: ${reason}`;
+				return;
+			}
+		}
+
 		busy = true;
 		message = '';
 		const url = URL.createObjectURL(file);
@@ -91,6 +130,14 @@
 			busy = false;
 			return;
 		}
+
+		if (file.type !== 'image/svg+xml' && isTooSmall(image.width, image.height)) {
+			URL.revokeObjectURL(url);
+			message = `Мінімальний розмір зображення ${MIN_IMAGE_SIDE_PX}×${MIN_IMAGE_SIDE_PX} px`;
+			busy = false;
+			return;
+		}
+
 		objectUrls.add(url);
 
 		// Fit into 80% of the print area, keep proportions, centre it.
@@ -102,6 +149,7 @@
 		canvas.add(image);
 		canvas.setActiveObject(image);
 		canvas.requestRenderAll();
+		updateQuality();
 		message = `Зображення «${file.name}» додано. Перетягуйте його мишею, а за кути змінюйте розмір.`;
 		busy = false;
 	}
@@ -125,6 +173,7 @@
 		canvas.discardActiveObject();
 		canvas.requestRenderAll();
 		hasSelection = false;
+		quality = null;
 	}
 </script>
 
@@ -161,6 +210,18 @@
 					Видалити вибране
 				</button>
 				<p class="message" role="status" aria-live="polite">{message}</p>
+				{#if quality}
+					<p class="quality {quality.level}" aria-live="polite">
+						{Math.round(quality.dpi)} DPI —
+						{#if quality.level === 'too_low'}
+							кошик заблоковано, потрібно від {MIN_DPI} DPI
+						{:else if quality.level === 'warning'}
+							нижче 150 DPI, потрібне підтвердження перед оплатою
+						{:else}
+							роздільність достатня
+						{/if}
+					</p>
+				{/if}
 			</div>
 
 			<div
@@ -248,6 +309,23 @@
 
 	.message {
 		min-height: 1.5rem;
+	}
+
+	.quality {
+		margin: 0;
+		font-weight: 600;
+	}
+
+	.quality.too_low {
+		color: #b3261e;
+	}
+
+	.quality.warning {
+		color: #8a5a00;
+	}
+
+	.quality.ok {
+		color: #1d6b32;
 	}
 
 	.stage {
