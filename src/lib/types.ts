@@ -30,3 +30,38 @@ export interface PageMeta {
 export interface ProductList extends PageMeta {
 	items: ProductSummary[];
 }
+
+export interface PrintArea {
+	id: string;
+	name: string;
+	widthMm: number;
+	heightMm: number;
+	offsetXMm: number;
+	offsetYMm: number;
+	mockupPxPerMm: number;
+	minDpi: number;
+}
+
+export interface ProductDetail extends ProductSummary {
+	description: string | null;
+	isCustomizable: boolean;
+	images: Array<{ id: string; url: string; alt: string | null; position: number }>;
+	variants: Array<{
+		id: string;
+		sku: string;
+		colorName: string;
+		colorHex: string;
+		size: string;
+		priceDeltaMinor: number;
+		stockQuantity: number;
+		mockupUrl: string | null;
+		isActive: boolean;
+	}>;
+	printAreas: PrintArea[];
+	discountTiers: Array<{
+		id: string;
+		minQuantity: number;
+		discountPercent: number;
+		isActive: boolean;
+	}>;
+}
