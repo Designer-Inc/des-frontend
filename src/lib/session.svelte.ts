@@ -1,5 +1,5 @@
 import { api, refreshAccessToken, setAccessToken } from "#lib/api";
-import type { AuthResponse, RegisterInput, RegisterResponse, User } from "#lib/types";
+import type { AuthResponse, RegisterInput, RegisterResponse, User } from "#lib/auth";
 
 let user = $state<User | null>(null);
 let restored = $state(false);
