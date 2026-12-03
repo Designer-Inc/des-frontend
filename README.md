@@ -4,7 +4,7 @@
 
 Перед роботою: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-UI ще не реалізований. Головна сторінка показує відповідь `/health` і потрібна лише для перевірки, що SSR і service binding працюють.
+Публічні сторінки рендеряться на сервері, приватні — на клієнті ([ADR-0006](https://github.com/Designer-Inc/des-docs/blob/main/adr/0006-sveltekit-hybrid.md)). Головна сторінка показує відповідь `/health` і потрібна лише для перевірки, що SSR і service binding працюють.
 
 ## Локально
 
