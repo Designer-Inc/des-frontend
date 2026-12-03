@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Canvas, FabricImage } from 'fabric';
+	import type { Canvas, FabricImage, FabricObject } from 'fabric';
 	import { ARTWORK_ACCEPT, ARTWORK_ERRORS, checkArtwork } from '#lib/editor/artwork';
+	import { clampShift, isInside, pxToMm } from '#lib/editor/bounds';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -21,6 +22,9 @@
 	let busy = $state(false);
 	let message = $state('');
 	let hasSelection = $state(false);
+	let selectionMm = $state<{ width: number; height: number } | null>(null);
+
+	const OUT_OF_AREA = 'Об’єкт не може виходити за межі зони друку';
 
 	onMount(() => {
 		if (!area || !canvasEl) return;
@@ -42,10 +46,63 @@
 				preserveObjectStacking: true
 			});
 
-			const updateSelection = () => (hasSelection = !!canvas?.getActiveObject());
+			const pxPerMm = area.mockupPxPerMm;
+			const updateSelection = () => {
+				const active = canvas?.getActiveObject();
+				hasSelection = !!active;
+				if (!active) {
+					selectionMm = null;
+					return;
+				}
+				const box = active.getBoundingRect();
+				selectionMm = { width: pxToMm(box.width, pxPerMm), height: pxToMm(box.height, pxPerMm) };
+			};
 			canvas.on('selection:created', updateSelection);
 			canvas.on('selection:updated', updateSelection);
 			canvas.on('selection:cleared', updateSelection);
+
+			// FR-14: keep every object inside the print area.
+			type Pose = Pick<FabricObject, 'left' | 'top' | 'scaleX' | 'scaleY' | 'angle'>;
+			const lastValid = new WeakMap<FabricObject, Pose>();
+			const remember = (object: FabricObject) =>
+				lastValid.set(object, {
+					left: object.left,
+					top: object.top,
+					scaleX: object.scaleX,
+					scaleY: object.scaleY,
+					angle: object.angle
+				});
+
+			canvas.on('object:added', ({ target }) => remember(target));
+
+			// Moving: slide along the edge instead of leaving the area.
+			// Fabric does not refresh coords mid-transform, so setCoords() before measuring.
+			canvas.on('object:moving', ({ target }) => {
+				target.setCoords();
+				const { dx, dy } = clampShift(target.getBoundingRect(), width, height);
+				if (dx || dy) {
+					target.set({ left: target.left + dx, top: target.top + dy });
+					target.setCoords();
+				}
+				remember(target);
+			});
+
+			// Scaling or rotating past the edge: keep the last pose that fitted.
+			const keepInside = ({ target }: { target: FabricObject }) => {
+				target.setCoords();
+				if (isInside(target.getBoundingRect(), width, height)) {
+					remember(target);
+				} else {
+					const pose = lastValid.get(target);
+					if (pose) target.set(pose);
+					target.setCoords();
+					message = OUT_OF_AREA;
+				}
+				updateSelection();
+			};
+			canvas.on('object:scaling', keepInside);
+			canvas.on('object:rotating', keepInside);
+			canvas.on('object:modified', updateSelection);
 
 			// Scale the view to the available space; object coordinates stay in canvas px.
 			const fit = () => {
@@ -161,6 +218,14 @@
 					Видалити вибране
 				</button>
 				<p class="message" role="status" aria-live="polite">{message}</p>
+				<dl class="info">
+					<dt>Зона друку</dt>
+					<dd>{area.widthMm} × {area.heightMm} мм</dd>
+					{#if selectionMm}
+						<dt>Вибраний об’єкт</dt>
+						<dd>{selectionMm.width} × {selectionMm.height} мм</dd>
+					{/if}
+				</dl>
 			</div>
 
 			<div
@@ -248,6 +313,22 @@
 
 	.message {
 		min-height: 1.5rem;
+	}
+
+	.info {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.25rem 0.75rem;
+		margin: 0;
+		font-size: 0.875rem;
+	}
+
+	.info dt {
+		color: #555555;
+	}
+
+	.info dd {
+		margin: 0;
 	}
 
 	.stage {
