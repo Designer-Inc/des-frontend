@@ -29,7 +29,7 @@ bun run build
 
 1. Гілка `feat/...`, `fix/...` або `chore/...`.
 2. Pull request у `main`.
-3. Зелений `check` (typecheck + build).
+3. Зелені `check` (typecheck + build) і `gitleaks` (немає секретів в історії).
 4. Maintainer review і merge.
 5. Merge у `main` автоматично деплоїть `des-frontend`.
 
