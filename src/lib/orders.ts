@@ -70,6 +70,27 @@ export interface Payment {
 	createdAt: string;
 }
 
+export type ShipmentStatus = 'created' | 'in_transit' | 'delivered' | 'returned' | 'cancelled';
+
+export interface Shipment {
+	id: string;
+	orderId: string;
+	provider: string;
+	trackingNumber: string;
+	status: ShipmentStatus;
+	shippedAt: string | null;
+	deliveredAt: string | null;
+	createdAt: string;
+}
+
+export const SHIPMENT_STATUS_LABELS: Record<string, string> = {
+	created: 'Створено',
+	in_transit: 'У дорозі',
+	delivered: 'Доставлено',
+	returned: 'Повернено',
+	cancelled: 'Скасовано'
+};
+
 export interface OrderSummary {
 	id: string;
 	orderNumber: string;
@@ -98,7 +119,7 @@ export interface Order extends OrderSummary {
 	cancellationReason: string | null;
 	payment: Payment | null;
 	invoice: unknown | null;
-	shipment: unknown | null;
+	shipment: Shipment | null;
 	timeline: Array<{
 		fromStatus?: OrderStatus;
 		toStatus: OrderStatus;

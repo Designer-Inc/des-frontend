@@ -9,9 +9,7 @@
 	let { children }: LayoutProps = $props();
 
 	const current = $derived(page.url.pathname);
-	const isAdmin = $derived(
-		session.user?.role === 'admin' || session.user?.role === 'super_admin'
-	);
+	const isAdmin = $derived(session.has('admin:orders'));
 
 	onMount(() => {
 		cart.hydrate();

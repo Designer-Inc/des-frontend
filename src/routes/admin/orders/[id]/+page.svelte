@@ -10,7 +10,9 @@
 		ORDER_STATUS_LABELS,
 		PAYMENT_STATUS_LABELS,
 		PRINT_STATUS_LABELS,
+		SHIPMENT_STATUS_LABELS,
 		type AdminOrder,
+		type Shipment,
 		type OrderStatus
 	} from '#lib/orders';
 	import { restoreSession, session } from '#lib/session.svelte';
@@ -23,15 +25,23 @@
 	let working = $state(false);
 	let note = $state('Оновлено адміністратором');
 	let nextStatus = $state('');
+	let refundReason = $state('');
 
 	const allowed = $derived(order ? ADMIN_STATUS_TRANSITIONS[order.status] : []);
+	// Shipping goes through the waybill and a refund through its own endpoint,
+	// so the plain status form offers only the other transitions.
+	const statusOptions = $derived(
+		allowed.filter((item) => item !== 'refunded' && !(item === 'shipped' && order?.status === 'ready_to_ship'))
+	);
+	const canShip = $derived(order?.status === 'ready_to_ship' && !order.shipment);
+	const canRefund = $derived(allowed.includes('refunded'));
 
 	async function load(): Promise<void> {
 		loading = true;
 		error = null;
 		try {
 			order = await api<AdminOrder>(`/admin/orders/${page.params.id}`);
-			nextStatus = allowed[0] ?? '';
+			nextStatus = statusOptions[0] ?? '';
 		} catch (cause) {
 			error = cause instanceof ApiError ? cause.message : 'Не вдалося завантажити замовлення';
 			order = null;
@@ -49,7 +59,7 @@
 				});
 				return;
 			}
-			if (session.user.role !== 'admin' && session.user.role !== 'super_admin') {
+			if (!session.has('admin:orders')) {
 				error = 'Немає доступу до адмінки';
 				loading = false;
 				ready = true;
@@ -69,7 +79,7 @@
 				method: 'POST',
 				body: JSON.stringify({ note: note.trim() || 'Підтверджено адміністратором' })
 			});
-			nextStatus = allowed[0] ?? '';
+			nextStatus = statusOptions[0] ?? '';
 		} catch (cause) {
 			actionError = cause instanceof ApiError ? cause.message : 'Не вдалося підтвердити оплату';
 		} finally {
@@ -90,9 +100,63 @@
 					note: note.trim() || 'Оновлено адміністратором'
 				})
 			});
-			nextStatus = allowed[0] ?? '';
+			nextStatus = statusOptions[0] ?? '';
 		} catch (cause) {
 			actionError = cause instanceof ApiError ? cause.message : 'Не вдалося змінити статус';
+		} finally {
+			working = false;
+		}
+	}
+
+	async function createShipment(): Promise<void> {
+		if (!order) return;
+		working = true;
+		actionError = null;
+		try {
+			await api<Shipment>(`/admin/orders/${order.id}/shipment`, {
+				method: 'POST',
+				headers: { 'Idempotency-Key': crypto.randomUUID() },
+				body: JSON.stringify({
+					recipientName: order.delivery.recipientName,
+					recipientPhone: order.delivery.recipientPhone,
+					cityId: order.delivery.cityId,
+					warehouseId: order.delivery.warehouseId,
+					payerType: 'recipient',
+					description: `Замовлення ${order.orderNumber}`
+				})
+			});
+			await load();
+		} catch (cause) {
+			actionError = cause instanceof ApiError ? cause.message : 'Не вдалося створити ЕН';
+		} finally {
+			working = false;
+		}
+	}
+
+	async function refund(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (!order) return;
+		const reason = refundReason.trim();
+		if (reason.length < 3) {
+			actionError = 'Вкажіть причину повернення (щонайменше 3 символи)';
+			return;
+		}
+		const amount = formatPrice(order.totalMinor, order.currency);
+		if (!window.confirm(`Повернути ${amount} за замовлення ${order.orderNumber}? Дію не можна скасувати.`)) {
+			return;
+		}
+		working = true;
+		actionError = null;
+		try {
+			order = await api<AdminOrder>(`/admin/orders/${order.id}/refund`, {
+				method: 'POST',
+				headers: { 'Idempotency-Key': crypto.randomUUID() },
+				body: JSON.stringify({ reason })
+			});
+			refundReason = '';
+			nextStatus = statusOptions[0] ?? '';
+		} catch (cause) {
+			actionError = cause instanceof ApiError ? cause.message : 'Не вдалося повернути кошти';
 		} finally {
 			working = false;
 		}
@@ -194,12 +258,18 @@
 							</button>
 						{/if}
 
-						{#if allowed.length > 0}
+						{#if canShip}
+							<button class="btn btn-block" type="button" onclick={() => void createShipment()} disabled={working} style="margin-top: 1rem">
+								{working ? 'Створюємо ЕН…' : 'Створити ЕН і відправити'}
+							</button>
+						{/if}
+
+						{#if statusOptions.length > 0}
 							<form onsubmit={updateStatus} style="display: grid; gap: 0.75rem; margin-top: 1rem">
 								<label class="field">
 									Новий статус
 									<select bind:value={nextStatus}>
-										{#each allowed as item (item)}
+										{#each statusOptions as item (item)}
 											<option value={item}>{ORDER_STATUS_LABELS[item]}</option>
 										{/each}
 									</select>
@@ -208,6 +278,28 @@
 									Змінити статус
 								</button>
 							</form>
+						{/if}
+
+						{#if canRefund}
+							<form onsubmit={refund} style="display: grid; gap: 0.75rem; margin-top: 1rem">
+								<label class="field">
+									Причина повернення
+									<input bind:value={refundReason} maxlength="500" placeholder="Наприклад, брак друку" />
+								</label>
+								<button class="btn btn-ghost btn-block" type="submit" disabled={working}>
+									Повернути кошти · {formatPrice(order.totalMinor, order.currency)}
+								</button>
+							</form>
+						{/if}
+
+						<h2>Доставка</h2>
+						{#if order.shipment}
+							<p style="margin: 0">
+								ЕН <strong>{order.shipment.trackingNumber}</strong>
+								<span class="badge">{SHIPMENT_STATUS_LABELS[order.shipment.status] ?? order.shipment.status}</span>
+							</p>
+						{:else}
+							<p class="small muted" style="margin: 0">ЕН ще не створено</p>
 						{/if}
 
 						<h2>Оплата</h2>

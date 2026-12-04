@@ -7,6 +7,7 @@
 	import {
 		formatDate,
 		ORDER_STATUS_LABELS,
+		SHIPMENT_STATUS_LABELS,
 		type Order,
 		type OrderStatus,
 		type Payment
@@ -164,6 +165,21 @@
 						{order.delivery.cityName}, {order.delivery.warehouseName}<br />
 						{order.delivery.recipientName} · {order.delivery.recipientPhone}
 					</p>
+					{#if order.shipment}
+						<p style="margin: 0.75rem 0 0">
+							ЕН Нової Пошти: <strong>{order.shipment.trackingNumber}</strong>
+							<span class="badge">{SHIPMENT_STATUS_LABELS[order.shipment.status] ?? order.shipment.status}</span>
+						</p>
+						{#if order.shipment.shippedAt}
+							<p class="small muted" style="margin: 0.25rem 0 0">
+								Відправлено {formatDate(order.shipment.shippedAt)}
+							</p>
+						{/if}
+					{:else if order.status === 'ready_to_ship'}
+						<p class="small muted" style="margin: 0.75rem 0 0">
+							Замовлення готове, номер ЕН з'явиться після передачі на Нову Пошту.
+						</p>
+					{/if}
 				</section>
 
 				<section class="card">
