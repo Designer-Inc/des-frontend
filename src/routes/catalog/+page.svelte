@@ -1,158 +1,166 @@
 <script lang="ts">
 	import { formatPrice } from '#lib/catalog';
+	import { productArt } from '#lib/product-art';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	const totalPages = $derived(
-		Math.max(1, Math.ceil(data.products.total / data.products.limit))
-	);
+	const totalPages = $derived(Math.max(1, Math.ceil(data.products.total / data.products.limit)));
 
-	function pageHref(page: number): string {
+	function href(patch: { page?: number; category?: string | null; sort?: string }): string {
 		const params = new URLSearchParams();
-		if (data.categoryId) params.set('category', data.categoryId);
-		if (page > 1) params.set('page', String(page));
+		const category = patch.category === undefined ? data.categoryId : patch.category;
+		const sort = patch.sort ?? data.sort;
+		if (data.q) params.set('q', data.q);
+		if (category) params.set('category', category);
+		if (sort && sort !== 'newest') params.set('sort', sort);
+		if (patch.page && patch.page > 1) params.set('page', String(patch.page));
 		const qs = params.toString();
 		return qs ? `/catalog?${qs}` : '/catalog';
 	}
 </script>
 
 <svelte:head>
-	<title>Каталог — Дизайнер</title>
-	<meta name="description" content="Футболки, худі, кружки та інші товари для власного дизайну" />
+	<title>{data.q ? `Пошук «${data.q}»` : 'Каталог'} — Дизайнер</title>
+	<meta name="description" content="Футболки, худі, чашки, постери й екосумки для власного дизайну" />
 </svelte:head>
 
-<main id="main" class="catalog">
-	<h1>Каталог</h1>
+<main id="main" class="page">
+	<div class="page-head">
+		<div>
+			<h1>{data.q ? 'Результати пошуку' : 'Каталог'}</h1>
+			<p>
+				{data.q ? `За запитом «${data.q}»` : 'Обери товар і перейди до конструктора'}
+				· {data.products.total} товарів
+			</p>
+		</div>
+		<form class="filters-row" action="/catalog" method="get" style="margin: 0">
+			{#if data.q}<input type="hidden" name="q" value={data.q} />{/if}
+			{#if data.categoryId}<input type="hidden" name="category" value={data.categoryId} />{/if}
+			<label class="field">
+				Сортування
+				<select name="sort" onchange={(event) => event.currentTarget.form?.requestSubmit()}>
+					<option value="newest" selected={data.sort === 'newest'}>Нові</option>
+					<option value="price_asc" selected={data.sort === 'price_asc'}>Дешевші</option>
+					<option value="price_desc" selected={data.sort === 'price_desc'}>Дорожчі</option>
+					<option value="popular" selected={data.sort === 'popular'}>Популярні</option>
+				</select>
+			</label>
+		</form>
+	</div>
 
-	{#if data.categories.length > 0}
-		<nav aria-label="Категорії">
-			<ul class="categories">
-				<li>
-					<a href="/catalog" aria-current={data.categoryId ? undefined : 'page'}>Усі</a>
-				</li>
-				{#each data.categories as category (category.id)}
+	<div class="catalog-layout">
+		<aside class="filter-panel" aria-label="Фільтри">
+			<div class="filter-group">
+				<h2>Пошук</h2>
+				<form action="/catalog" method="get">
+					{#if data.categoryId}<input type="hidden" name="category" value={data.categoryId} />{/if}
+					{#if data.sort !== 'newest'}<input type="hidden" name="sort" value={data.sort} />{/if}
+					<label class="field">
+						<span class="visually-hidden">Запит</span>
+						<input name="q" type="search" placeholder="Назва товару" value={data.q} />
+					</label>
+					<button class="btn btn-block btn-sm" type="submit" style="margin-top: 0.5rem">
+						Знайти
+					</button>
+				</form>
+			</div>
+
+			<div class="filter-group">
+				<h2>Категорії</h2>
+				<ul class="chips" style="display: grid">
 					<li>
-						<a
-							href="/catalog?category={category.id}"
-							aria-current={data.categoryId === category.id ? 'page' : undefined}
-						>
-							{category.name}
+						<a class="chip" href={href({ category: null, page: 1 })} aria-current={!data.categoryId ? 'page' : undefined}>
+							Усі
 						</a>
 					</li>
-				{/each}
-			</ul>
-		</nav>
-	{/if}
+					{#each data.categories as category (category.id)}
+						<li>
+							<a
+								class="chip"
+								href={href({ category: category.id, page: 1 })}
+								aria-current={data.categoryId === category.id ? 'page' : undefined}
+							>
+								{category.name}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
 
-	{#if data.products.items.length === 0}
-		<p class="empty">Товарів поки немає.</p>
-	{:else}
-		<ul class="grid">
-			{#each data.products.items as product (product.id)}
-				<li>
-					<a class="card" href="/product/{product.id}">
-						{#if product.coverImageUrl}
-							<img src={product.coverImageUrl} alt={product.name} loading="lazy" width="320" height="320" />
-						{:else}
-							<div class="placeholder" aria-hidden="true">{product.name.charAt(0)}</div>
+			<div class="filter-group">
+				<h2>Довідка</h2>
+				<p class="small muted" style="margin: 0">
+					Усі товари можна персоналізувати в конструкторі. Ціни вказані за базовий варіант.
+				</p>
+			</div>
+		</aside>
+
+		<section aria-label="Товари">
+			{#if data.products.items.length === 0}
+				<div class="empty-state">
+					<h2 style="margin: 0">Нічого не знайдено</h2>
+					<p>Спробуйте інший запит або скиньте фільтри.</p>
+					<a class="btn" href="/catalog">Скинути фільтри</a>
+				</div>
+			{:else}
+				<ul class="product-grid">
+					{#each data.products.items as product (product.id)}
+						<li>
+							<a class="product-card" href={`/product/${product.id}`}>
+								<div class="product-card-media">
+									<img
+										src={product.coverImageUrl ?? productArt(product)}
+										alt={product.name}
+										loading="lazy"
+										width="600"
+										height="600"
+									/>
+								</div>
+								<div class="product-card-body">
+									{#if product.category}
+										<span class="product-card-category">{product.category.name}</span>
+									{/if}
+									<span class="product-card-name">{product.name}</span>
+									<span class="product-card-price">
+										{formatPrice(product.basePriceMinor, product.currency)}
+									</span>
+								</div>
+							</a>
+						</li>
+					{/each}
+				</ul>
+
+				{#if totalPages > 1}
+					<nav class="pagination" aria-label="Сторінки каталогу">
+						{#if data.products.page > 1}
+							<a class="btn btn-secondary btn-sm" href={href({ page: data.products.page - 1 })}>
+								← Попередня
+							</a>
 						{/if}
-						<span class="name">{product.name}</span>
-						<span class="price">{formatPrice(product.basePriceMinor, product.currency)}</span>
-					</a>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-
-	{#if totalPages > 1}
-		<nav class="pagination" aria-label="Сторінки каталогу">
-			{#if data.products.page > 1}
-				<a href={pageHref(data.products.page - 1)} rel="prev">← Попередня</a>
+						<span class="muted small">Сторінка {data.products.page} з {totalPages}</span>
+						{#if data.products.hasMore}
+							<a class="btn btn-secondary btn-sm" href={href({ page: data.products.page + 1 })}>
+								Наступна →
+							</a>
+						{/if}
+					</nav>
+				{/if}
 			{/if}
-			<span>Сторінка {data.products.page} з {totalPages}</span>
-			{#if data.products.hasMore}
-				<a href={pageHref(data.products.page + 1)} rel="next">Наступна →</a>
-			{/if}
-		</nav>
-	{/if}
+		</section>
+	</div>
 </main>
 
 <style>
-	.catalog {
-		max-width: 72rem;
-		margin: 0 auto;
-		padding: 1rem;
-		font-family: system-ui, sans-serif;
-	}
-
-	.categories {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-		list-style: none;
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
 		padding: 0;
-	}
-
-	.categories a {
-		display: inline-block;
-		padding: 0.25rem 0.75rem;
-		border: 1px solid #111111;
-		border-radius: 999px;
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.categories a[aria-current='page'] {
-		background: #111111;
-		color: #ffffff;
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-		gap: 1rem;
-		list-style: none;
-		padding: 0;
-	}
-
-	.card {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.card img,
-	.placeholder {
-		width: 100%;
-		aspect-ratio: 1;
-		object-fit: cover;
-		border-radius: 0.5rem;
-		background: #f2f2f2;
-	}
-
-	.placeholder {
-		display: grid;
-		place-items: center;
-		font-size: 3rem;
-		color: #888888;
-	}
-
-	.name {
-		font-weight: 600;
-	}
-
-	.pagination {
-		display: flex;
-		gap: 1rem;
-		align-items: center;
-		justify-content: center;
-		margin-top: 2rem;
-	}
-
-	.empty {
-		color: #555555;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
 	}
 </style>

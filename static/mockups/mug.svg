@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Чашка">
+  <defs>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4efe0"/>
+      <stop offset="1" stop-color="#d3cbb5"/>
+    </linearGradient>
+    <linearGradient id="art" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8e2d0"/>
+      <stop offset="1" stop-color="#b8b8b8"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="#303030"/>
+  <ellipse cx="300" cy="492" rx="170" ry="24" fill="#000" opacity=".3"/>
+  <path d="M190 190h190v190c0 50-42 82-95 82s-95-32-95-82V190z" fill="url(#ceramic)"/>
+  <path d="M380 230h34c38 0 62 26 62 60s-24 60-62 60h-34v-34h34c18 0 28-10 28-26s-10-26-28-26h-34z" fill="url(#ceramic)"/>
+  <rect x="190" y="190" width="190" height="26" rx="13" fill="#f7f3e8"/>
+  <circle cx="285" cy="318" r="58" fill="url(#art)"/>
+  <path d="M240 348c18-38 34-56 46-56 16 0 22 30 40 30 10 0 18-8 26-24" fill="none" stroke="#262626" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+  <circle cx="270" cy="294" r="9" fill="#262626" opacity=".45"/>
+</svg>

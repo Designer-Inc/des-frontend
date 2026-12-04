@@ -17,6 +17,10 @@ export const session = {
 	}
 };
 
+export function updateSessionUser(next: User | null): void {
+	user = next;
+}
+
 export async function restoreSession(): Promise<void> {
 	if (restored) {
 		return;

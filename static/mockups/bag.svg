@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Екосумка">
+  <defs>
+    <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#efe9d6"/>
+      <stop offset="1" stop-color="#cdc4aa"/>
+    </linearGradient>
+    <linearGradient id="print" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#262626"/>
+      <stop offset="1" stop-color="#4a4a4a"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="#303030"/>
+  <ellipse cx="300" cy="520" rx="180" ry="24" fill="#000" opacity=".28"/>
+  <path d="M170 230h260l-28 250c-2 18-16 30-34 30H232c-18 0-32-12-34-30l-28-250z" fill="url(#canvas)"/>
+  <path d="M225 250c0-58 30-98 75-98s75 40 75 98" fill="none" stroke="#cfc7ae" stroke-width="18" stroke-linecap="round"/>
+  <path d="M225 250c0-58 30-98 75-98s75 40 75 98" fill="none" stroke="#262626" stroke-width="4" stroke-linecap="round" opacity=".25"/>
+  <circle cx="300" cy="360" r="66" fill="url(#print)" opacity=".92"/>
+  <path d="M268 376c14-38 22-56 32-56 12 0 16 30 32 30 8 0 14-8 20-24" fill="none" stroke="#e8e2d0" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="282" cy="338" r="7" fill="#e8e2d0" opacity=".8"/>
+</svg>
