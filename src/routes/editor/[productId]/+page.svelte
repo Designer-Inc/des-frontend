@@ -1,5 +1,10 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { api, ApiError } from '#lib/api';
+	import { cart } from '#lib/cart.svelte';
+	import { productArt } from '#lib/product-art';
+	import { restoreSession, session } from '#lib/session.svelte';
 	import type { Canvas, FabricImage, FabricObject } from 'fabric';
 	import { ARTWORK_ACCEPT, ARTWORK_ERRORS, checkArtwork } from '#lib/editor/artwork';
 	import { clampShift, isInside, pxToMm } from '#lib/editor/bounds';
@@ -14,6 +19,23 @@
 	} from '#lib/editor/print-quality';
 	import type { PageData } from './$types';
 
+	interface UploadTicket {
+		uploadId: string;
+		fileId: string;
+		uploadUrl: string;
+		method: 'PUT';
+		headers: Record<string, string>;
+	}
+
+	interface UploadedFile {
+		id: string;
+		url: string | null;
+	}
+
+	interface Design {
+		id: string;
+	}
+
 	let { data }: { data: PageData } = $props();
 
 	const product = $derived(data.product);
@@ -25,11 +47,13 @@
 
 	let fabric: typeof import('fabric') | undefined;
 	let canvas: Canvas | undefined;
-	const objectUrls = new Set<string>();
 
 	let ready = $state(false);
 	let busy = $state(false);
+	let saving = $state(false);
+	let designId = $state<string | null>(null);
 	let message = $state('');
+	let savedMessage = $state('');
 	let hasSelection = $state(false);
 	let selectionMm = $state<{ width: number; height: number } | null>(null);
 
@@ -66,6 +90,9 @@
 		(async () => {
 			fabric = await import('fabric');
 			if (disposed || !canvasEl) return;
+			(fabric.FabricObject as unknown as { customProperties: string[] }).customProperties = [
+				'fileId'
+			];
 
 			canvas = new fabric.Canvas(canvasEl, {
 				width,
@@ -150,7 +177,6 @@
 			disposed = true;
 			observer?.disconnect();
 			canvas?.dispose();
-			for (const url of objectUrls) URL.revokeObjectURL(url);
 		};
 	});
 
@@ -173,40 +199,172 @@
 
 		busy = true;
 		message = '';
-		const url = URL.createObjectURL(file);
+		savedMessage = '';
 
-		let image: FabricImage;
 		try {
-			image = await fabric.FabricImage.fromURL(url);
+			const mimeType =
+				file.type ||
+				(file.name.toLowerCase().endsWith('.png')
+					? 'image/png'
+					: file.name.toLowerCase().endsWith('.svg')
+						? 'image/svg+xml'
+						: 'image/jpeg');
+			const ticket = await api<UploadTicket>('/uploads', {
+				method: 'POST',
+				body: JSON.stringify({
+					kind: 'artwork',
+					filename: file.name,
+					mimeType,
+					sizeBytes: file.size
+				})
+			});
+			const upload = await fetch(ticket.uploadUrl, {
+				method: ticket.method,
+				headers: ticket.headers,
+				body: file
+			});
+			if (!upload.ok) throw new Error('upload failed');
+			const uploaded = await api<UploadedFile>(`/uploads/${ticket.uploadId}/complete`, {
+				method: 'POST',
+				body: JSON.stringify({})
+			});
+			const url = uploaded.url ?? `/api/files/${uploaded.id}`;
+
+			const image = await fabric.FabricImage.fromURL(url);
 			if (!image.width || !image.height) throw new Error('empty image');
-		} catch {
-			URL.revokeObjectURL(url);
-			message = ARTWORK_ERRORS.decode;
+			if (file.type !== 'image/svg+xml' && isTooSmall(image.width, image.height)) {
+				message = `Мінімальний розмір зображення ${MIN_IMAGE_SIDE_PX}×${MIN_IMAGE_SIDE_PX} px`;
+				return;
+			}
+			(image as unknown as { fileId: string }).fileId = uploaded.id;
+
+			const width = canvas.getWidth() / canvas.getZoom();
+			const height = canvas.getHeight() / canvas.getZoom();
+			const scale = Math.min(1, (width * 0.8) / image.width, (height * 0.8) / image.height);
+			image.set({
+				scaleX: scale,
+				scaleY: scale,
+				left: width / 2,
+				top: height / 2,
+				originX: 'center',
+				originY: 'center'
+			});
+
+			canvas.add(image);
+			canvas.setActiveObject(image);
+			canvas.requestRenderAll();
+			updateQuality();
+			message = `Зображення «${file.name}» додано. Перетягуйте його мишею, а за кути змінюйте розмір.`;
+		} catch (cause) {
+			message =
+				cause instanceof ApiError
+					? cause.message
+					: 'Не вдалося завантажити зображення. Спробуйте ще раз';
+		} finally {
 			busy = false;
-			return;
 		}
+	}
 
-		if (file.type !== 'image/svg+xml' && isTooSmall(image.width, image.height)) {
-			URL.revokeObjectURL(url);
-			message = `Мінімальний розмір зображення ${MIN_IMAGE_SIDE_PX}×${MIN_IMAGE_SIDE_PX} px`;
-			busy = false;
-			return;
-		}
-
-		objectUrls.add(url);
-
-		// Fit into 80% of the print area, keep proportions, centre it.
+	function addText() {
+		if (!fabric || !canvas) return;
 		const width = canvas.getWidth() / canvas.getZoom();
 		const height = canvas.getHeight() / canvas.getZoom();
-		const scale = Math.min(1, (width * 0.8) / image.width, (height * 0.8) / image.height);
-		image.set({ scaleX: scale, scaleY: scale, left: width / 2, top: height / 2, originX: 'center', originY: 'center' });
-
-		canvas.add(image);
-		canvas.setActiveObject(image);
+		const textbox = new fabric.Textbox('Ваш текст', {
+			left: width / 2,
+			top: height / 2,
+			originX: 'center',
+			originY: 'center',
+			width: width * 0.6,
+			fontFamily: 'Inter',
+			fontSize: 48,
+			fill: '#f2f2f2',
+			textAlign: 'center',
+			splitByGrapheme: true
+		});
+		canvas.add(textbox);
+		canvas.setActiveObject(textbox);
 		canvas.requestRenderAll();
-		updateQuality();
-		message = `Зображення «${file.name}» додано. Перетягуйте його мишею, а за кути змінюйте розмір.`;
-		busy = false;
+		savedMessage = '';
+	}
+
+	function canvasPayload() {
+		if (!canvas || !area) return null;
+		const json = canvas.toJSON() as { objects?: Array<Record<string, unknown>> };
+		const objects = (json.objects ?? []).map((object, index) => ({
+			...object,
+			zIndex: index
+		}));
+		return {
+			version: 'fabric@6',
+			unit: 'px',
+			printAreaId: area.id,
+			widthMm: area.widthMm,
+			heightMm: area.heightMm,
+			pxPerMm: area.mockupPxPerMm,
+			objects
+		};
+	}
+
+	async function saveDesign(): Promise<string | null> {
+		if (!canvas || !area) return null;
+		await restoreSession();
+		if (!session.user) {
+			savedMessage = 'Увійдіть, щоб зберегти макет';
+			return null;
+		}
+		if (canvas.getObjects().length === 0) {
+			savedMessage = 'Додайте хоча б один об’єкт на макет';
+			return null;
+		}
+
+		saving = true;
+		savedMessage = '';
+		try {
+			const payload = canvasPayload();
+			if (!payload) throw new Error('no canvas');
+			if (designId) {
+				await api(`/designs/${designId}`, {
+					method: 'PATCH',
+					body: JSON.stringify({ canvas: payload })
+				});
+			} else {
+				const design = await api<Design>('/designs', {
+					method: 'POST',
+					body: JSON.stringify({
+						baseProductId: product.id,
+						printAreaId: area.id,
+						title: `Макет ${product.name}`,
+						canvas: payload
+					})
+				});
+				designId = design.id;
+			}
+			savedMessage = 'Макет збережено';
+			return designId;
+		} catch (cause) {
+			savedMessage =
+				cause instanceof ApiError ? cause.message : 'Не вдалося зберегти макет';
+			return null;
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function saveAndAdd() {
+		const id = await saveDesign();
+		if (!id || !data.variant) return;
+		cart.add({
+			productId: product.id,
+			variantId: data.variant.id,
+			designId: id,
+			quantity: 1,
+			productName: product.name,
+			variantName: `${data.variant.colorName} / ${data.variant.size}`,
+			unitPriceMinor: product.basePriceMinor + data.variant.priceDeltaMinor,
+			currency: product.currency,
+			imageUrl: data.variant.mockupUrl ?? productArt(product)
+		});
+		await goto('/cart');
 	}
 
 	function onFileChange(event: Event) {
@@ -261,9 +419,20 @@
 					{busy ? 'Завантаження…' : 'Завантажити зображення'}
 				</button>
 				<p class="hint">PNG, JPG або SVG, до 10 МБ</p>
+				<button type="button" class="secondary" onclick={addText} disabled={!ready || busy}>
+					Додати текст
+				</button>
 				<button type="button" class="secondary" onclick={removeSelected} disabled={!hasSelection}>
 					Видалити вибране
 				</button>
+				<button type="button" class="secondary" onclick={() => void saveDesign()} disabled={!ready || saving}>
+					{saving ? 'Зберігаємо…' : 'Зберегти макет'}
+				</button>
+				<button type="button" onclick={() => void saveAndAdd()} disabled={!ready || saving || !data.variant}>
+					Додати в кошик
+				</button>
+				{#if savedMessage}<p class="message" role="status">{savedMessage}</p>{/if}
+				{#if designId}<p class="hint">Чернетка збережена · можна оформити замовлення</p>{/if}
 				<p class="message" role="status" aria-live="polite">{message}</p>
 				{#if quality}
 					<p class="quality {quality.level}" aria-live="polite">
