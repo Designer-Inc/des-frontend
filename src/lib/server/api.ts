@@ -39,10 +39,14 @@ export async function apiProxy(event: RequestEvent, path: string): Promise<Respo
 	} as RequestInit;
 
 	const request = new Request(url, init);
+	const response =
+		!import.meta.env.DEV && api ? await api.fetch(request) : await fetch(request);
 
-	if (!import.meta.env.DEV && api) {
-		return api.fetch(request);
-	}
-
-	return fetch(request);
+	// Workers may hand back a response with immutable headers from a service
+	// binding; SvelteKit still adds cookies/cache headers, so copy it first.
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers: new Headers(response.headers)
+	});
 }
