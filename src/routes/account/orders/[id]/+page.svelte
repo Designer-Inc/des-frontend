@@ -8,7 +8,8 @@
 		formatDate,
 		ORDER_STATUS_LABELS,
 		type Order,
-		type OrderStatus
+		type OrderStatus,
+		type Payment
 	} from '#lib/orders';
 	import { restoreSession, session } from '#lib/session.svelte';
 
@@ -28,6 +29,8 @@
 	let cancelReason = $state('');
 	let cancelling = $state(false);
 	let cancelError = $state<string | null>(null);
+	let retrying = $state(false);
+	let retryError = $state<string | null>(null);
 
 	async function load(): Promise<void> {
 		loading = true;
@@ -61,6 +64,28 @@
 			await load();
 		})();
 	});
+
+	async function retryPayment(): Promise<void> {
+		if (!order) return;
+		retrying = true;
+		retryError = null;
+		try {
+			const payment = await api<Payment>(`/orders/${order.id}/payment`, {
+				method: 'POST',
+				headers: { 'Idempotency-Key': crypto.randomUUID() },
+				body: JSON.stringify({})
+			});
+			if (payment.paymentUrl) {
+				window.location.assign(payment.paymentUrl);
+				return;
+			}
+			retryError = 'Платіжне посилання не створено';
+		} catch (cause) {
+			retryError = cause instanceof ApiError ? cause.message : 'Не вдалося повторити оплату';
+		} finally {
+			retrying = false;
+		}
+	}
 
 	async function cancel(): Promise<void> {
 		if (!order || cancelReason.trim().length < 3) {
@@ -151,6 +176,12 @@
 				<p>{PAYMENT_LABELS[order.paymentStatus] ?? order.paymentStatus}</p>
 				{#if order.payment?.failureReason}
 					<p class="error">{order.payment.failureReason}</p>
+				{/if}
+				{#if order.status === 'pending_payment' && order.paymentMethod === 'card'}
+					<button class="pay" type="button" onclick={() => void retryPayment()} disabled={retrying}>
+						{retrying ? 'Створюємо платіж…' : 'Повторити оплату'}
+					</button>
+					{#if retryError}<p class="error" role="alert">{retryError}</p>{/if}
 				{/if}
 
 				<h2>Сума</h2>
@@ -303,6 +334,16 @@
 	.totals dd {
 		margin: 0;
 		text-align: right;
+	}
+
+	.pay {
+		padding: 0.5rem 1rem;
+		border: 1px solid #111111;
+		border-radius: 0.5rem;
+		background: #111111;
+		color: #ffffff;
+		font: inherit;
+		cursor: pointer;
 	}
 
 	.cancel {
