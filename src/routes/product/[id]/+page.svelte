@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatPrice, type ProductVariant } from '#lib/catalog';
+	import { cart } from '#lib/cart.svelte';
 	import VariantPicker from '#lib/components/VariantPicker.svelte';
 	import { activeVariants, defaultVariant, isInStock } from '#lib/variants';
 	import type { PageData } from './$types';
@@ -10,6 +11,7 @@
 	const variants = $derived(activeVariants(product.variants));
 
 	let picked = $state<ProductVariant | undefined>(undefined);
+	let added = $state(false);
 	// Falls back to the default when the pick belongs to another product (client navigation).
 	const selected = $derived(
 		picked && variants.some((v) => v.id === picked?.id) ? picked : defaultVariant(variants)
@@ -24,6 +26,21 @@
 	const editorHref = $derived(
 		selected ? `/editor/${product.id}?variant=${selected.id}` : `/editor/${product.id}`
 	);
+
+	function addToCart(): void {
+		if (!selected) return;
+		cart.add({
+			productId: product.id,
+			variantId: selected.id,
+			quantity: 1,
+			productName: product.name,
+			variantName: `${selected.colorName} / ${selected.size}`,
+			unitPriceMinor: priceMinor,
+			currency: product.currency,
+			imageUrl: cover
+		});
+		added = true;
+	}
 </script>
 
 <svelte:head>
@@ -65,12 +82,20 @@
 				<VariantPicker {variants} bind:selected={() => selected, (v) => (picked = v)} />
 			{/if}
 
-			{#if product.isCustomizable}
-				{#if canCustomize}
-					<a class="customize" href={editorHref}>Кастомізувати</a>
-				{:else}
-					<span class="customize disabled" aria-disabled="true">Кастомізувати</span>
+			<div class="actions">
+				{#if product.isCustomizable}
+					{#if canCustomize}
+						<a class="customize" href={editorHref}>Кастомізувати</a>
+					{:else}
+						<span class="customize disabled" aria-disabled="true">Кастомізувати</span>
+					{/if}
 				{/if}
+				<button class="customize" type="button" onclick={addToCart} disabled={!selected || !canCustomize}>
+					Додати в кошик
+				</button>
+			</div>
+			{#if added}
+				<p class="added" role="status">Товар у кошику. <a href="/cart">Перейти до кошика</a></p>
 			{/if}
 		</div>
 	</div>
@@ -121,6 +146,12 @@
 		font-weight: 600;
 	}
 
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
 	.customize {
 		display: inline-block;
 		padding: 0.75rem 1.5rem;
@@ -133,6 +164,21 @@
 	.customize.disabled {
 		background: #999999;
 		cursor: not-allowed;
+	}
+
+	button.customize {
+		border: 1px solid #111111;
+		cursor: pointer;
+		font: inherit;
+	}
+
+	button.customize:disabled {
+		background: #999999;
+		cursor: not-allowed;
+	}
+
+	.added {
+		color: #166534;
 	}
 
 	.placeholder {
