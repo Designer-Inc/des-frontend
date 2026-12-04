@@ -306,16 +306,15 @@
 	.editor {
 		max-width: 72rem;
 		margin: 0 auto;
-		padding: 1rem;
-		font-family: system-ui, sans-serif;
+		padding: 2rem 1rem 4rem;
 	}
 
 	.back {
-		color: inherit;
+		color: var(--muted);
 	}
 
 	.variant {
-		color: #555555;
+		color: var(--muted);
 	}
 
 	.layout {
@@ -323,6 +322,7 @@
 		grid-template-columns: minmax(14rem, 18rem) 1fr;
 		gap: 1.5rem;
 		align-items: start;
+		margin-top: 1rem;
 	}
 
 	@media (max-width: 40rem) {
@@ -334,7 +334,11 @@
 	.tools {
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
+		gap: 0.6rem;
+		background: var(--card);
+		border: 1px solid var(--divider);
+		border-radius: var(--radius-lg);
+		padding: 1.25rem;
 	}
 
 	#artwork {
@@ -346,17 +350,19 @@
 
 	button {
 		padding: 0.75rem 1rem;
-		border: 1px solid #111111;
-		border-radius: 0.5rem;
-		background: #111111;
-		color: #ffffff;
+		border: 1px solid var(--accent);
+		border-radius: var(--radius-sm);
+		background: var(--accent);
+		color: var(--accent-text);
 		font: inherit;
+		font-weight: 600;
 		cursor: pointer;
 	}
 
 	button.secondary {
-		background: #ffffff;
-		color: #111111;
+		background: transparent;
+		border-color: var(--border);
+		color: var(--text);
 	}
 
 	button:disabled {
@@ -366,24 +372,25 @@
 
 	.hint {
 		margin: 0;
-		color: #555555;
+		color: var(--subtle);
 		font-size: 0.875rem;
 	}
 
 	.message {
 		min-height: 1.5rem;
+		color: var(--muted);
 	}
 
 	.info {
 		display: grid;
 		grid-template-columns: auto 1fr;
-		gap: 0.25rem 0.75rem;
+		gap: 0.35rem 0.75rem;
 		margin: 0;
 		font-size: 0.875rem;
 	}
 
 	.info dt {
-		color: #555555;
+		color: var(--subtle);
 	}
 
 	.info dd {
@@ -396,24 +403,28 @@
 	}
 
 	.quality.too_low {
-		color: #b3261e;
+		color: var(--error);
 	}
 
 	.quality.warning {
-		color: #8a5a00;
+		color: #f0d9a6;
 	}
 
 	.quality.ok {
-		color: #1d6b32;
+		color: var(--success);
 	}
 
 	.stage {
 		position: relative;
 		min-width: 0;
+		background: var(--surface);
+		border: 1px solid var(--divider);
+		border-radius: var(--radius-lg);
+		padding: 1rem;
 	}
 
 	.stage :global(.canvas-container) {
-		outline: 2px dashed #888888;
+		outline: 2px dashed var(--divider);
 		outline-offset: 2px;
 	}
 
@@ -423,5 +434,6 @@
 		display: grid;
 		place-items: center;
 		margin: 0;
+		color: var(--muted);
 	}
 </style>

@@ -1,86 +1,129 @@
 <script lang="ts">
-	import { onMount } from "svelte";
-	import type { LayoutProps } from "./$types";
-	import { cart } from "#lib/cart.svelte";
-	import { logout, restoreSession, session } from "#lib/session.svelte";
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import type { LayoutProps } from './$types';
+	import { cart } from '#lib/cart.svelte';
+	import { logout, restoreSession, session } from '#lib/session.svelte';
+	import '#lib/styles/app.css';
 
 	let { children }: LayoutProps = $props();
+
+	const current = $derived(page.url.pathname);
+	const isAdmin = $derived(
+		session.user?.role === 'admin' || session.user?.role === 'super_admin'
+	);
 
 	onMount(() => {
 		cart.hydrate();
 		void restoreSession();
 	});
+
+	function isActive(path: string): boolean {
+		return path === '/' ? current === '/' : current.startsWith(path);
+	}
 </script>
 
 <a class="skip-link" href="#main">Перейти до вмісту</a>
 
 <header class="site-header">
-	<a class="brand" href="/">Дизайнер</a>
-	<nav aria-label="Основна навігація">
-		<a href="/catalog">Каталог</a>
-		<a href="/cart">Кошик{cart.count > 0 ? ` (${cart.count})` : ""}</a>
-		{#if session.user}
-			<a href="/account/orders">Замовлення</a>
-			<span class="who">{session.user.fullName}</span>
-			<button type="button" onclick={() => void logout()}>Вийти</button>
-		{:else if session.restored}
-			<a href="/login">Вхід</a>
-			<a href="/register">Реєстрація</a>
-		{/if}
-	</nav>
+	<div class="container header-inner">
+		<a class="logo" href="/" aria-label="Дизайнер — на головну">
+			<span class="logo-mark" aria-hidden="true">Д</span>
+			<span>Дизайнер</span>
+		</a>
+
+		<nav class="site-nav" aria-label="Основна навігація">
+			<a href="/catalog" aria-current={isActive('/catalog') ? 'page' : undefined}>Каталог</a>
+			<a href="/cart" aria-current={isActive('/cart') ? 'page' : undefined}>
+				Кошик{cart.count > 0 ? ` (${cart.count})` : ''}
+			</a>
+			{#if session.user}
+				<a href="/account/orders" aria-current={isActive('/account/orders') ? 'page' : undefined}>
+					Замовлення
+				</a>
+				<a href="/account" aria-current={current === '/account' ? 'page' : undefined}>Профіль</a>
+			{/if}
+			{#if isAdmin}
+				<a href="/admin/orders" aria-current={isActive('/admin') ? 'page' : undefined}>Адмінка</a>
+			{/if}
+		</nav>
+
+		<form class="header-search" action="/catalog" method="get" role="search">
+			<label class="visually-hidden" for="header-search-input">Пошук товарів</label>
+			<input
+				id="header-search-input"
+				name="q"
+				type="search"
+				placeholder="Пошук футболок, худі, чашок…"
+				value={current.startsWith('/catalog') ? (page.url.searchParams.get('q') ?? '') : ''}
+			/>
+		</form>
+
+		<div class="header-actions">
+			{#if session.user}
+				<span class="header-user">{session.user.fullName}</span>
+				<button class="btn btn-ghost btn-sm" type="button" onclick={() => void logout()}>
+					Вийти
+				</button>
+			{:else if session.restored}
+				<a class="btn btn-secondary btn-sm" href="/login">Увійти</a>
+				<a class="btn btn-sm" href="/register">Реєстрація</a>
+			{/if}
+		</div>
+	</div>
 </header>
 
 {@render children()}
 
+<footer class="site-footer">
+	<div class="container footer-inner">
+		<div class="footer-brand">
+			<a class="logo" href="/">
+				<span class="logo-mark" aria-hidden="true">Д</span>
+				<span>Дизайнер</span>
+			</a>
+			<p>Друк твого дизайну на футболках, худі, чашках і постерах. Демо-оплата й доставка Новою Поштою.</p>
+		</div>
+		<div class="footer-column">
+			<h2>Покупцям</h2>
+			<ul>
+				<li><a href="/catalog">Каталог</a></li>
+				<li><a href="/cart">Кошик</a></li>
+				<li><a href="/account/orders">Замовлення</a></li>
+			</ul>
+		</div>
+		<div class="footer-column">
+			<h2>Доставка</h2>
+			<ul>
+				<li>Нова Пошта</li>
+				<li>Відділення й поштомати</li>
+				<li>1–3 робочі дні</li>
+			</ul>
+		</div>
+		<div class="footer-column">
+			<h2>Контакти</h2>
+			<ul>
+				<li><a href="mailto:hello@dyzainer.ua">hello@dyzainer.ua</a></li>
+				<li>Пн–Пт, 10:00–18:00</li>
+			</ul>
+		</div>
+	</div>
+	<div class="container footer-bottom">
+		<span>© 2026 Дизайнер. Демонстраційний продукт.</span>
+		<span>Оплата карткою · Дані картки не зберігаються</span>
+	</div>
+</footer>
+
 <style>
-	.skip-link {
+	.visually-hidden {
 		position: absolute;
-		left: -9999px;
-	}
-
-	.skip-link:focus {
-		left: 1rem;
-		top: 1rem;
-		padding: 0.5rem 0.75rem;
-		background: #ffffff;
-		border: 2px solid #111111;
-	}
-
-	.site-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1.5rem;
-		padding: 1rem 1.5rem;
-		border-bottom: 1px solid #e4e4e4;
-	}
-
-	.brand {
-		font-weight: 700;
-		font-size: 1.125rem;
-		color: #111111;
-		text-decoration: none;
-	}
-
-	nav {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-	}
-
-	nav a {
-		color: #111111;
-	}
-
-	.who {
-		color: #555555;
-	}
-
-	nav button {
-		padding: 0.25rem 0.75rem;
-		border: 1px solid #111111;
-		background: transparent;
-		font: inherit;
-		cursor: pointer;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
 	}
 </style>

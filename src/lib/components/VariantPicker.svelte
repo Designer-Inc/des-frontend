@@ -73,6 +73,12 @@
 
 	legend {
 		margin-bottom: 0.5rem;
+		color: var(--muted);
+		font-size: 0.9rem;
+	}
+
+	legend strong {
+		color: var(--text);
 	}
 
 	.options {
@@ -94,49 +100,51 @@
 
 	.chip {
 		display: block;
-		width: 2rem;
-		height: 2rem;
+		width: 2.25rem;
+		height: 2.25rem;
 		border-radius: 50%;
-		border: 1px solid #999999;
+		border: 1px solid var(--border);
 		outline-offset: 2px;
 	}
 
 	.swatch input:checked + .chip {
-		outline: 2px solid #111111;
+		outline: 2px solid var(--accent);
 	}
 
 	.swatch input:focus-visible + .chip,
 	.size:has(input:focus-visible) {
-		outline: 3px solid #2563eb;
+		outline: 3px solid var(--accent);
 	}
 
 	.chip.sold-out {
-		opacity: 0.4;
+		opacity: 0.35;
 	}
 
 	.size {
 		min-width: 3rem;
 		padding: 0.5rem 0.75rem;
-		border: 1px solid #111111;
-		border-radius: 0.375rem;
+		border: 1px solid var(--divider);
+		border-radius: var(--radius-sm);
 		text-align: center;
 		cursor: pointer;
+		color: var(--text);
 	}
 
 	.size:has(input:checked) {
-		background: #111111;
-		color: #ffffff;
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-text);
 	}
 
 	.size.sold-out {
-		border-color: #bbbbbb;
-		color: #999999;
+		border-color: var(--divider);
+		color: var(--subtle);
 		text-decoration: line-through;
 		cursor: not-allowed;
 	}
 
 	.note {
-		color: #b91c1c;
+		color: var(--error);
 	}
 
 	.visually-hidden {

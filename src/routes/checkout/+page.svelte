@@ -207,54 +207,58 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main id="main" class="checkout">
+<main id="main" class="page">
 	{#if !ready}
-		<p>Завантаження…</p>
+		<p class="muted">Завантаження…</p>
 	{:else}
-		<p class="crumbs"><a href="/cart">Кошик</a> / Оформлення замовлення</p>
+		<p class="small muted"><a href="/cart">Кошик</a> / Оформлення замовлення</p>
 		<h1>Оформлення замовлення</h1>
 
 		<form onsubmit={submit} novalidate>
-			<div class="layout">
-				<div class="steps">
-					<fieldset>
-						<legend><span class="num">1</span> Контактні дані</legend>
-						<div class="grid">
-							<label>
+			<div class="two-column" style="margin-top: 1.5rem">
+				<div style="display: grid; gap: 1rem">
+					<fieldset class="card" style="border: 1px solid var(--divider)">
+						<legend class="badge badge-accent">1. Контактні дані</legend>
+						<div class="form-grid" style="margin-top: 1rem">
+							<label class="field">
 								Ім’я та прізвище
 								<input name="name" autocomplete="name" required bind:value={name} />
 							</label>
-							<label>
+							<label class="field">
 								Телефон
 								<input name="phone" type="tel" autocomplete="tel" required bind:value={phone} />
 							</label>
-							<label class="wide">
+							<label class="field span-2">
 								Email
 								<input name="email" type="email" autocomplete="email" required bind:value={email} />
 							</label>
 						</div>
 					</fieldset>
 
-					<fieldset>
-						<legend><span class="num">2</span> Доставка Новою Поштою</legend>
-						<div class="types" role="group" aria-label="Спосіб доставки">
+					<fieldset class="card" style="border: 1px solid var(--divider)">
+						<legend class="badge badge-accent">2. Доставка Новою Поштою</legend>
+						<div class="chips" role="group" aria-label="Спосіб доставки" style="margin: 1rem 0">
 							<button
+								class:is-active={deliveryType === 'branch'}
+								class="chip"
 								type="button"
-								class:selected={deliveryType === 'branch'}
+								aria-pressed={deliveryType === 'branch'}
 								onclick={() => selectDeliveryType('branch')}
 							>
 								У відділення
 							</button>
 							<button
+								class:is-active={deliveryType === 'parcel_locker'}
+								class="chip"
 								type="button"
-								class:selected={deliveryType === 'parcel_locker'}
+								aria-pressed={deliveryType === 'parcel_locker'}
 								onclick={() => selectDeliveryType('parcel_locker')}
 							>
 								У поштомат
 							</button>
 						</div>
-						<div class="grid">
-							<label>
+						<div class="form-grid">
+							<label class="field">
 								Місто
 								<select bind:value={cityId} onchange={() => void selectCity()} required>
 									<option value="">Оберіть місто</option>
@@ -263,7 +267,7 @@
 									{/each}
 								</select>
 							</label>
-							<label>
+							<label class="field">
 								{deliveryType === 'branch' ? 'Відділення' : 'Поштомат'}
 								<select bind:value={warehouseId} required disabled={!cityId}>
 									<option value="">Оберіть {deliveryType === 'branch' ? 'відділення' : 'поштомат'}</option>
@@ -275,9 +279,9 @@
 						</div>
 					</fieldset>
 
-					<fieldset>
-						<legend><span class="num">3</span> Підтвердження макета</legend>
-						<label class="check">
+					<fieldset class="card" style="border: 1px solid var(--divider)">
+						<legend class="badge badge-accent">3. Підтвердження макета</legend>
+						<label class="checkbox" style="margin-top: 1rem">
 							<input type="checkbox" bind:checked={disclaimer} required />
 							<span>
 								Я перевірив(ла) макет: текст, розташування і кольори. Розумію, що персоналізовані
@@ -286,24 +290,28 @@
 						</label>
 					</fieldset>
 
-					<fieldset>
-						<legend><span class="num">4</span> Оплата</legend>
-						<label class="check">
+					<fieldset class="card" style="border: 1px solid var(--divider)">
+						<legend class="badge badge-accent">4. Оплата</legend>
+						<label class="checkbox" style="margin-top: 1rem">
 							<input type="radio" checked name="payment" value="card" />
 							<span>Онлайн карткою (Visa / Mastercard) через захищену сторінку LiqPay</span>
 						</label>
-						<p class="muted">Дані картки вводяться на сторінці провайдера й не проходять через наш сервер.</p>
+						<p class="small muted" style="margin: 0.75rem 0 0">
+							Дані картки вводяться на сторінці провайдера й не проходять через наш сервер.
+						</p>
 					</fieldset>
 				</div>
 
-				<aside class="summary" aria-labelledby="order-summary">
-					<h2 id="order-summary">Ваше замовлення</h2>
-					<ul class="items">
+				<aside class="summary-panel" aria-labelledby="order-summary">
+					<h2 id="order-summary" style="margin-top: 0">Ваше замовлення</h2>
+					<ul class="order-list" style="margin-bottom: 1rem">
 						{#each cart.items as item (cartKey(item))}
-							<li>
-								<span>{item.productName}</span>
-								<span class="muted">{item.variantName} · {item.quantity} шт.</span>
-								<strong>{formatPrice(item.unitPriceMinor * item.quantity, item.currency)}</strong>
+							<li class="line-item">
+								<div>
+									<strong>{item.productName}</strong>
+									<p class="small muted" style="margin: 0">{item.variantName} · {item.quantity} шт.</p>
+								</div>
+								<span>{formatPrice(item.unitPriceMinor * item.quantity, item.currency)}</span>
 							</li>
 						{/each}
 					</ul>
@@ -311,42 +319,44 @@
 					{#if loadingQuote}
 						<p class="muted">Рахуємо доставку…</p>
 					{:else if quoteError}
-						<p class="error" role="alert">{quoteError}</p>
+						<p class="notice notice-error" role="alert">{quoteError}</p>
 					{:else if quote}
 						<dl class="totals">
 							<dt>Товари ({cart.count})</dt>
 							<dd>{formatPrice(quote.subtotalMinor, quote.currency)}</dd>
 							<dt>Знижка</dt>
-							<dd>{quote.discountMinor > 0 ? `−${formatPrice(quote.discountMinor, quote.currency)}` : '0 ₴'}</dd>
+							<dd>{quote.discountMinor > 0 ? `−${formatPrice(quote.discountMinor, quote.currency)}` : formatPrice(0, quote.currency)}</dd>
 							<dt>Доставка</dt>
 							<dd>{cityId && warehouseId ? formatPrice(quote.deliveryMinor, quote.currency) : 'оберіть відділення'}</dd>
 						</dl>
-						<p class="total">
+						<div class="total-row">
 							<span>До сплати</span>
 							<strong>{formatPrice(quote.totalMinor, quote.currency)}</strong>
-						</p>
+						</div>
 
 						{#each quote.warnings as warning (warning.code + String(warning.position ?? ''))}
-							<p class:error={BLOCKING_WARNINGS.includes(warning.code)} class="warning">{warning.message}</p>
+							<p class:error={BLOCKING_WARNINGS.includes(warning.code)} class="small" style="margin: 0.5rem 0 0">
+								{warning.message}
+							</p>
 						{/each}
 					{/if}
 
-					<button class="button" type="submit" disabled={!canSubmit}>
+					<button class="btn btn-block" type="submit" disabled={!canSubmit} style="margin-top: 1rem">
 						{pending ? 'Створюємо замовлення…' : 'Підтвердити й оплатити'}
 					</button>
 
 					{#if error}
-						<p class="error" role="alert">
+						<p class="notice notice-error" role="alert" style="margin-top: 1rem">
 							{error}
 							{#if errorCode}<span class="meta">{errorCode}</span>{/if}
 							{#if requestId}<span class="meta">Запит: {requestId}</span>{/if}
 						</p>
 						{#if createdOrderId}
-							<p><a href={`/account/orders/${createdOrderId}`}>Замовлення створено — відкрити</a></p>
+							<p class="small"><a href={`/account/orders/${createdOrderId}`}>Замовлення створено — відкрити</a></p>
 						{/if}
 					{/if}
 
-					<p class="muted legal">
+					<p class="small subtle" style="margin-top: 1rem">
 						Натискаючи кнопку, ви погоджуєтесь з умовами користування та політикою конфіденційності.
 					</p>
 				</aside>
@@ -354,222 +364,3 @@
 		</form>
 	{/if}
 </main>
-
-<style>
-	.checkout {
-		max-width: 72rem;
-		margin: 0 auto;
-		padding: 1rem;
-		font-family: system-ui, sans-serif;
-	}
-
-	.crumbs {
-		color: #555555;
-		font-size: 0.875rem;
-	}
-
-	h1 {
-		font-size: 2rem;
-		margin-top: 0.25rem;
-	}
-
-	.layout {
-		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-		gap: 2rem;
-		align-items: start;
-		margin-top: 1.5rem;
-	}
-
-	.steps {
-		display: grid;
-		gap: 1rem;
-	}
-
-	fieldset {
-		border: 1px solid #e4e4e4;
-		border-radius: 1rem;
-		padding: 1.25rem;
-	}
-
-	legend {
-		font-size: 1.25rem;
-		font-weight: 600;
-		padding: 0 0.5rem;
-	}
-
-	.num {
-		display: inline-grid;
-		place-items: center;
-		width: 1.75rem;
-		height: 1.75rem;
-		margin-right: 0.5rem;
-		border-radius: 0.5rem;
-		background: #111111;
-		color: #ffffff;
-		font-size: 0.875rem;
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 1rem;
-		margin-top: 1rem;
-	}
-
-	label {
-		display: grid;
-		gap: 0.25rem;
-		font-size: 0.875rem;
-	}
-
-	label.wide {
-		grid-column: 1 / -1;
-	}
-
-	input,
-	select {
-		font: inherit;
-		padding: 0.65rem 0.75rem;
-		border: 1px solid #111111;
-		border-radius: 0.5rem;
-		background: #ffffff;
-	}
-
-	.types {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-		margin-top: 1rem;
-	}
-
-	.types button {
-		font: inherit;
-		padding: 0.5rem 0.9rem;
-		border: 1px solid #111111;
-		border-radius: 0.5rem;
-		background: transparent;
-		cursor: pointer;
-	}
-
-	.types button.selected {
-		background: #111111;
-		color: #ffffff;
-	}
-
-	.check {
-		display: flex;
-		gap: 0.75rem;
-		align-items: flex-start;
-	}
-
-	.check input {
-		margin-top: 0.2rem;
-	}
-
-	.muted {
-		color: #555555;
-	}
-
-	.summary {
-		border: 1px solid #e4e4e4;
-		border-radius: 1rem;
-		padding: 1.25rem;
-		position: sticky;
-		top: 1rem;
-	}
-
-	.summary h2 {
-		margin-top: 0;
-	}
-
-	.items {
-		list-style: none;
-		padding: 0;
-		margin: 0 0 1rem;
-		display: grid;
-		gap: 0.75rem;
-	}
-
-	.items li {
-		display: grid;
-		gap: 0.15rem;
-	}
-
-	.items strong {
-		font-weight: 600;
-	}
-
-	.totals {
-		display: grid;
-		grid-template-columns: 1fr auto;
-		gap: 0.5rem;
-		border-top: 1px solid #e4e4e4;
-		padding-top: 1rem;
-	}
-
-	.totals dt {
-		color: #555555;
-	}
-
-	.totals dd {
-		margin: 0;
-		text-align: right;
-	}
-
-	.total {
-		display: flex;
-		justify-content: space-between;
-		margin: 1rem 0;
-		font-size: 1.125rem;
-	}
-
-	.button {
-		width: 100%;
-		padding: 0.75rem 1rem;
-		border: 0;
-		border-radius: 0.5rem;
-		background: #111111;
-		color: #ffffff;
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.button:disabled {
-		background: #999999;
-		cursor: not-allowed;
-	}
-
-	.warning {
-		color: #92400e;
-		font-size: 0.875rem;
-	}
-
-	.error {
-		color: #b91c1c;
-	}
-
-	.meta {
-		display: block;
-		font-size: 0.75rem;
-		color: #555555;
-	}
-
-	.legal {
-		font-size: 0.75rem;
-	}
-
-	@media (max-width: 48rem) {
-		.layout {
-			grid-template-columns: 1fr;
-		}
-
-		.grid {
-			grid-template-columns: 1fr;
-		}
-
-		.summary {
-			position: static;
-		}
-	}
-</style>

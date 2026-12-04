@@ -4,6 +4,7 @@ import { CATALOG_PAGE_SIZE, type Category, type ProductList } from '#lib/catalog
 import type { PageServerLoad } from './$types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SORTS = ['newest', 'price_asc', 'price_desc', 'popular'] as const;
 
 export const load: PageServerLoad = async (event) => {
 	const { url, setHeaders } = event;
@@ -12,9 +13,17 @@ export const load: PageServerLoad = async (event) => {
 	const page = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
 	const categoryParam = url.searchParams.get('category');
 	const categoryId = categoryParam && UUID.test(categoryParam) ? categoryParam : null;
+	const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+	const sortParam = url.searchParams.get('sort') ?? 'newest';
+	const sort = SORTS.includes(sortParam as (typeof SORTS)[number]) ? sortParam : 'newest';
 
-	const query = new URLSearchParams({ page: String(page), limit: String(CATALOG_PAGE_SIZE) });
+	const query = new URLSearchParams({
+		page: String(page),
+		limit: String(CATALOG_PAGE_SIZE),
+		sort
+	});
 	if (categoryId) query.set('categoryId', categoryId);
+	if (q) query.set('q', q);
 
 	const [productsRes, categoriesRes] = await Promise.all([
 		apiFetch(event, `/products?${query}`),
@@ -30,8 +39,7 @@ export const load: PageServerLoad = async (event) => {
 		? ((await categoriesRes.json()) as { items: Category[] }).items
 		: [];
 
-	// Public page: cache at the edge to keep Worker CPU low (ADR-0006).
 	setHeaders({ 'cache-control': 'public, max-age=60, s-maxage=300' });
 
-	return { products, categories, categoryId };
+	return { products, categories, categoryId, q, sort };
 };

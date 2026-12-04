@@ -130,3 +130,48 @@ export function formatDate(value: string): string {
 		minute: '2-digit'
 	}).format(new Date(value));
 }
+
+export interface PrintJob {
+	id: string;
+	orderId: string;
+	status: 'queued' | 'processing' | 'ready' | 'failed';
+	attempts: number;
+	lastError: string | null;
+	queuedAt: string;
+	startedAt: string | null;
+	completedAt: string | null;
+	createdAt: string;
+}
+
+export interface AdminOrder extends Order {
+	user: { id: string; fullName: string; avatarUrl: string | null };
+	printJobs: PrintJob[];
+}
+
+export interface AdminOrderList extends OrderList {}
+
+export const ADMIN_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+	pending_payment: ['paid', 'cancelled'],
+	paid: ['on_moderation', 'in_production', 'refunded'],
+	on_moderation: ['in_production', 'refunded'],
+	in_production: ['ready_to_ship', 'refunded'],
+	ready_to_ship: ['shipped'],
+	shipped: ['delivered'],
+	delivered: [],
+	cancelled: [],
+	refunded: []
+};
+
+export const PAYMENT_STATUS_LABELS: Record<string, string> = {
+	pending: 'Очікує оплату',
+	success: 'Оплачено',
+	failed: 'Відхилено',
+	refunded: 'Повернено'
+};
+
+export const PRINT_STATUS_LABELS: Record<string, string> = {
+	queued: 'У черзі',
+	processing: 'Друкується',
+	ready: 'Готово',
+	failed: 'Помилка'
+};

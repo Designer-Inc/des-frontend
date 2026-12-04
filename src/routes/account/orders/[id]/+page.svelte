@@ -113,75 +113,86 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main id="main" class="order">
-	<a class="back" href="/account/orders">← Історія замовлень</a>
+<main id="main" class="page">
+	<a class="btn btn-ghost btn-sm" href="/account/orders">← Історія замовлень</a>
 
 	{#if !ready || loading}
-		<p>Завантаження…</p>
+		<p class="muted" style="margin-top: 1rem">Завантаження…</p>
 	{:else if error}
-		<h1>{error}</h1>
-		{#if errorCode}<p class="meta">{errorCode}</p>{/if}
-		{#if requestId}<p class="meta">Запит: {requestId}</p>{/if}
+		<div class="empty-state" style="margin-top: 1rem">
+			<h1 style="margin: 0; font-size: 2rem">{error}</h1>
+			{#if errorCode}<span class="meta">{errorCode}</span>{/if}
+			{#if requestId}<span class="meta">Запит: {requestId}</span>{/if}
+			<a class="btn" href="/account/orders">До історії</a>
+		</div>
 	{:else if order}
-		<header>
-			<h1>Замовлення № {order.orderNumber}</h1>
-			<p class="muted">
-				{formatDate(order.createdAt)} ·
-				<span class={`status status-${order.status}`}>
-					{ORDER_STATUS_LABELS[order.status as OrderStatus] ?? order.status}
-				</span>
-			</p>
-		</header>
+		<div class="page-head" style="margin-top: 1rem">
+			<div>
+				<h1 style="margin-bottom: 0.35rem">Замовлення № {order.orderNumber}</h1>
+				<p>{formatDate(order.createdAt)}</p>
+			</div>
+			<span class={`badge status-${order.status}`}>
+				{ORDER_STATUS_LABELS[order.status as OrderStatus] ?? order.status}
+			</span>
+		</div>
 
-		<div class="layout">
-			<section aria-labelledby="items-title">
-				<h2 id="items-title">Позиції</h2>
-				<ul class="items">
-					{#each order.items as item (item.id)}
-						<li>
-							<div>
-								<p class="name">{item.productName}</p>
-								<p class="muted">{item.variantName} · {item.quantity} шт.</p>
-								{#if item.discountPercent > 0}
-									<p class="discount">Знижка {item.discountPercent}%</p>
-								{/if}
-							</div>
-							<strong>{formatPrice(item.lineTotalMinor, order.currency)}</strong>
-						</li>
-					{/each}
-				</ul>
+		<div class="two-column">
+			<div style="display: grid; gap: 1rem">
+				<section class="card" aria-labelledby="items-title">
+					<h2 id="items-title" style="margin-top: 0">Позиції</h2>
+					<ul class="order-list">
+						{#each order.items as item (item.id)}
+							<li class="line-item">
+								<div>
+									<strong>{item.productName}</strong>
+									<p class="small muted" style="margin: 0.15rem 0">
+										{item.variantName} · {item.quantity} шт.
+									</p>
+									{#if item.discountPercent > 0}
+										<span class="badge badge-success">Знижка {item.discountPercent}%</span>
+									{/if}
+								</div>
+								<strong>{formatPrice(item.lineTotalMinor, order.currency)}</strong>
+							</li>
+						{/each}
+					</ul>
+				</section>
 
-				<h2>Доставка</h2>
-				<p>
-					{order.delivery.cityName}, {order.delivery.warehouseName}<br />
-					{order.delivery.recipientName} · {order.delivery.recipientPhone}
-				</p>
+				<section class="card">
+					<h2 style="margin-top: 0">Доставка</h2>
+					<p style="margin: 0">
+						{order.delivery.cityName}, {order.delivery.warehouseName}<br />
+						{order.delivery.recipientName} · {order.delivery.recipientPhone}
+					</p>
+				</section>
 
-				<h2>Історія статусів</h2>
-				<ol class="timeline">
-					{#each order.timeline as event, index (index)}
-						<li>
-							<span class="dot" aria-hidden="true"></span>
-							<div>
-								<p>{ORDER_STATUS_LABELS[event.toStatus as OrderStatus] ?? event.toStatus}</p>
-								<p class="muted">{formatDate(event.at)}{event.note ? ` · ${event.note}` : ''}</p>
-							</div>
-						</li>
-					{/each}
-				</ol>
-			</section>
+				<section class="card">
+					<h2 style="margin-top: 0">Історія статусів</h2>
+					<ol class="timeline">
+						{#each order.timeline as event, index (index)}
+							<li>
+								<span class="timeline-dot" aria-hidden="true"></span>
+								<div>
+									<p>{ORDER_STATUS_LABELS[event.toStatus as OrderStatus] ?? event.toStatus}</p>
+									<p class="small muted">{formatDate(event.at)}{event.note ? ` · ${event.note}` : ''}</p>
+								</div>
+							</li>
+						{/each}
+					</ol>
+				</section>
+			</div>
 
-			<aside>
-				<h2>Оплата</h2>
+			<aside class="summary-panel">
+				<h2 style="margin-top: 0">Оплата</h2>
 				<p>{PAYMENT_LABELS[order.paymentStatus] ?? order.paymentStatus}</p>
 				{#if order.payment?.failureReason}
-					<p class="error">{order.payment.failureReason}</p>
+					<p class="error small">{order.payment.failureReason}</p>
 				{/if}
 				{#if order.status === 'pending_payment' && order.paymentMethod === 'card'}
-					<button class="pay" type="button" onclick={() => void retryPayment()} disabled={retrying}>
+					<button class="btn btn-block" type="button" onclick={() => void retryPayment()} disabled={retrying}>
 						{retrying ? 'Створюємо платіж…' : 'Повторити оплату'}
 					</button>
-					{#if retryError}<p class="error" role="alert">{retryError}</p>{/if}
+					{#if retryError}<p class="error small" role="alert">{retryError}</p>{/if}
 				{/if}
 
 				<h2>Сума</h2>
@@ -190,19 +201,21 @@
 					<dd>{formatPrice(order.items.reduce((sum, item) => sum + item.lineSubtotalMinor, 0), order.currency)}</dd>
 					<dt>Знижка</dt>
 					<dd>{formatPrice(order.items.reduce((sum, item) => sum + item.lineDiscountMinor, 0), order.currency)}</dd>
-					<dt>Разом</dt>
-					<dd><strong>{formatPrice(order.totalMinor, order.currency)}</strong></dd>
 				</dl>
+				<div class="total-row">
+					<span>Разом</span>
+					<strong>{formatPrice(order.totalMinor, order.currency)}</strong>
+				</div>
 
 				{#if order.status === 'pending_payment'}
-					<div class="cancel">
+					<div style="border-top: 1px solid var(--divider); margin-top: 1.5rem; padding-top: 1rem">
 						<h2>Скасувати замовлення</h2>
-						<label>
+						<label class="field">
 							Причина
 							<textarea rows="3" bind:value={cancelReason}></textarea>
 						</label>
-						{#if cancelError}<p class="error" role="alert">{cancelError}</p>{/if}
-						<button type="button" onclick={() => void cancel()} disabled={cancelling}>
+						{#if cancelError}<p class="error small" role="alert">{cancelError}</p>{/if}
+						<button class="btn btn-danger btn-block" type="button" onclick={() => void cancel()} disabled={cancelling}>
 							{cancelling ? 'Скасовуємо…' : 'Скасувати'}
 						</button>
 					</div>
@@ -211,181 +224,3 @@
 		</div>
 	{/if}
 </main>
-
-<style>
-	.order {
-		max-width: 64rem;
-		margin: 0 auto;
-		padding: 1rem;
-		font-family: system-ui, sans-serif;
-	}
-
-	.back {
-		color: inherit;
-	}
-
-	h1 {
-		font-size: 2rem;
-		margin: 1rem 0 0.25rem;
-	}
-
-	h2 {
-		font-size: 1.125rem;
-		margin-top: 1.5rem;
-	}
-
-	.muted {
-		color: #555555;
-	}
-
-	.layout {
-		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-		gap: 2rem;
-		align-items: start;
-	}
-
-	.items {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		display: grid;
-		gap: 0.75rem;
-	}
-
-	.items li {
-		display: flex;
-		justify-content: space-between;
-		gap: 1rem;
-		padding-bottom: 0.75rem;
-		border-bottom: 1px solid #e4e4e4;
-	}
-
-	.name {
-		font-weight: 600;
-		margin: 0;
-	}
-
-	.items p {
-		margin: 0.15rem 0;
-	}
-
-	.discount {
-		color: #166534;
-	}
-
-	.status {
-		display: inline-block;
-		padding: 0.15rem 0.6rem;
-		border-radius: 999px;
-		font-size: 0.8rem;
-		background: #f2f2f2;
-	}
-
-	.status-pending_payment {
-		background: #fef3c7;
-	}
-
-	.status-cancelled,
-	.status-refunded {
-		background: #fee2e2;
-	}
-
-	.status-delivered {
-		background: #dcfce7;
-	}
-
-	.timeline {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		display: grid;
-		gap: 0.75rem;
-	}
-
-	.timeline li {
-		display: flex;
-		gap: 0.75rem;
-		align-items: flex-start;
-	}
-
-	.timeline p {
-		margin: 0;
-	}
-
-	.dot {
-		width: 0.6rem;
-		height: 0.6rem;
-		margin-top: 0.35rem;
-		border-radius: 50%;
-		background: #111111;
-	}
-
-	.totals {
-		display: grid;
-		grid-template-columns: 1fr auto;
-		gap: 0.4rem;
-	}
-
-	.totals dt {
-		color: #555555;
-	}
-
-	.totals dd {
-		margin: 0;
-		text-align: right;
-	}
-
-	.pay {
-		padding: 0.5rem 1rem;
-		border: 1px solid #111111;
-		border-radius: 0.5rem;
-		background: #111111;
-		color: #ffffff;
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.cancel {
-		border-top: 1px solid #e4e4e4;
-		margin-top: 1.5rem;
-	}
-
-	.cancel label {
-		display: grid;
-		gap: 0.25rem;
-	}
-
-	textarea {
-		font: inherit;
-		padding: 0.5rem;
-		border: 1px solid #111111;
-		border-radius: 0.5rem;
-	}
-
-	.cancel button {
-		margin-top: 0.5rem;
-		padding: 0.5rem 1rem;
-		border: 1px solid #b91c1c;
-		border-radius: 0.5rem;
-		background: transparent;
-		color: #b91c1c;
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.error {
-		color: #b91c1c;
-	}
-
-	.meta {
-		font-size: 0.75rem;
-		color: #555555;
-	}
-
-	@media (max-width: 48rem) {
-		.layout {
-			grid-template-columns: 1fr;
-		}
-	}
-</style>
