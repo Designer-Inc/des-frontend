@@ -5,7 +5,15 @@
 	import { formatPrice } from '#lib/catalog';
 	import { BLOCKING_WARNINGS, cartKey, type CartQuote } from '#lib/cart';
 	import { cart } from '#lib/cart.svelte';
-	import type { DeliveryCity, DeliveryWarehouse, OrderCreateResponse, Payment } from '#lib/orders';
+	import {
+		DEFAULT_DELIVERY_METHODS,
+		type DeliveryCity,
+		type DeliveryMethod,
+		type DeliveryMethodId,
+		type DeliveryWarehouse,
+		type OrderCreateResponse,
+		type Payment
+	} from '#lib/orders';
 	import { restoreSession, session } from '#lib/session.svelte';
 
 	const DISCLAIMER_VERSION = '2026-11-01';
@@ -25,17 +33,54 @@
 	let name = $state('');
 	let email = $state('');
 	let phone = $state('');
-	let cityId = $state('');
+	let methods = $state<DeliveryMethod[]>(DEFAULT_DELIVERY_METHODS);
+	let deliveryType = $state<DeliveryMethodId>('branch');
+	let cityQuery = $state('');
 	let warehouseId = $state('');
-	let deliveryType = $state<'branch' | 'parcel_locker'>('branch');
+	let pointNumber = $state('');
+	let courierAddress = $state('');
 	let disclaimer = $state(false);
 
 	let quoteSignature = '';
 	let quoteToken = 0;
+	let loadedCityId = '';
 
-	const city = $derived(cities.find((item) => item.id === cityId) ?? null);
-	const warehouse = $derived(warehouses.find((item) => item.id === warehouseId) ?? null);
+	const OTHER_POINT = '__other';
+	const POINT_NUMBER = /^[1-9]\d{0,4}$/;
+	const normalize = (value: string) => value.trim().toLocaleLowerCase('uk');
+
+	// A typed city that matches the directory uses its id; any other name is sent
+	// as custom:<name> and is served by a numbered branch, locker or courier.
+	const knownCity = $derived(
+		cities.find((item) => normalize(item.name) === normalize(cityQuery)) ?? null
+	);
+	const cityName = $derived(knownCity?.name ?? cityQuery.trim().replace(/\s+/g, ' '));
+	const cityId = $derived(
+		knownCity ? knownCity.id : cityName.length >= 2 ? `custom:${cityName}` : ''
+	);
+	const method = $derived(methods.find((item) => item.id === deliveryType) ?? methods[0]);
 	const visibleWarehouses = $derived(warehouses.filter((item) => item.type === deliveryType));
+	const warehouse = $derived(visibleWarehouses.find((item) => item.id === warehouseId) ?? null);
+	const needsNumber = $derived(
+		deliveryType !== 'courier' && (!knownCity || warehouseId === OTHER_POINT)
+	);
+	const pointLabel = $derived(deliveryType === 'parcel_locker' ? 'Поштомат' : 'Відділення');
+
+	const deliveryPoint = $derived.by((): { id: string; name: string } | null => {
+		if (!cityId) return null;
+		if (deliveryType === 'courier') {
+			const address = courierAddress.trim().replace(/\s+/g, ' ');
+			return address.length >= 5 ? { id: 'courier', name: `Курʼєр: ${address}` } : null;
+		}
+		if (needsNumber) {
+			const number = pointNumber.trim();
+			return POINT_NUMBER.test(number)
+				? { id: `${deliveryType}:${number}`, name: `${pointLabel} №${number}` }
+				: null;
+		}
+		return warehouse ? { id: warehouse.id, name: `${warehouse.name}, ${warehouse.address}` } : null;
+	});
+	const deliveryPointId = $derived(deliveryPoint?.id ?? '');
 	const blocking = $derived(
 		quote?.warnings.some((warning) => BLOCKING_WARNINGS.includes(warning.code)) ?? false
 	);
@@ -49,8 +94,7 @@
 			name.trim().length > 0 &&
 			email.trim().length > 0 &&
 			phone.trim().length > 0 &&
-			cityId.length > 0 &&
-			warehouseId.length > 0 &&
+			deliveryPoint !== null &&
 			disclaimer
 	);
 
@@ -70,7 +114,7 @@
 						quantity: item.quantity,
 						isSample: item.isSample ?? false
 					})),
-					...(cityId && warehouseId ? { delivery: { cityId, warehouseId } } : {})
+					...(cityId && deliveryPointId ? { delivery: { cityId, warehouseId: deliveryPointId } } : {})
 				})
 			});
 			if (token === quoteToken) quote = result;
@@ -87,7 +131,7 @@
 
 	$effect(() => {
 		if (!ready) return;
-		const next = `${cart.items.map((item) => `${cartKey(item)}=${item.quantity}`).join('|')}|${cityId}|${warehouseId}`;
+		const next = `${cart.items.map((item) => `${cartKey(item)}=${item.quantity}`).join('|')}|${cityId}|${deliveryPointId}`;
 		if (next !== quoteSignature) {
 			quoteSignature = next;
 			void loadQuote();
@@ -110,38 +154,54 @@
 			email = session.user.email;
 			phone = session.user.phone ?? '';
 
-			try {
-				const result = await api<{ items: DeliveryCity[] }>('/delivery/cities');
-				cities = result.items;
-			} catch {
-				cities = [];
+			const [cityResult, methodResult] = await Promise.allSettled([
+				api<{ items: DeliveryCity[] }>('/delivery/cities?limit=50'),
+				api<{ items: DeliveryMethod[] }>('/delivery/methods')
+			]);
+			cities = cityResult.status === 'fulfilled' ? cityResult.value.items : [];
+			if (methodResult.status === 'fulfilled' && methodResult.value.items.length > 0) {
+				methods = methodResult.value.items;
 			}
 			ready = true;
 		})();
 	});
 
-	async function selectCity(): Promise<void> {
+	$effect(() => {
+		const id = knownCity?.id ?? '';
+		if (id === loadedCityId) return;
+		loadedCityId = id;
 		warehouseId = '';
 		warehouses = [];
-		if (!cityId) return;
+		if (id) void loadWarehouses(id);
+	});
+
+	async function loadWarehouses(id: string): Promise<void> {
 		try {
 			const result = await api<{ items: DeliveryWarehouse[] }>(
-				`/delivery/warehouses?cityId=${encodeURIComponent(cityId)}`
+				`/delivery/warehouses?cityId=${encodeURIComponent(id)}`
 			);
-			warehouses = result.items;
+			if (id === loadedCityId) warehouses = result.items;
 		} catch {
-			warehouses = [];
+			if (id === loadedCityId) warehouses = [];
 		}
 	}
 
-	function selectDeliveryType(type: 'branch' | 'parcel_locker'): void {
+	function selectDeliveryType(type: DeliveryMethodId): void {
 		deliveryType = type;
-		if (warehouse && warehouse.type !== type) warehouseId = '';
+		if (warehouseId !== OTHER_POINT && !warehouses.some((item) => item.id === warehouseId && item.type === type)) {
+			warehouseId = '';
+		}
+	}
+
+	function formatDays(item: DeliveryMethod): string {
+		return item.estimatedDaysMin === item.estimatedDaysMax
+			? `${item.estimatedDaysMin} дн.`
+			: `${item.estimatedDaysMin}–${item.estimatedDaysMax} дн.`;
 	}
 
 	async function submit(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
-		if (!canSubmit || !city || !warehouse || !session.user) return;
+		if (!canSubmit || !deliveryPoint || !session.user) return;
 
 		pending = true;
 		error = null;
@@ -162,10 +222,10 @@
 					})),
 					customer: { name, email, phone },
 					delivery: {
-						cityId: city.id,
-						cityName: city.name,
-						warehouseId: warehouse.id,
-						warehouseName: warehouse.name,
+						cityId,
+						cityName,
+						warehouseId: deliveryPoint.id,
+						warehouseName: deliveryPoint.name,
 						recipientName: name,
 						recipientPhone: phone
 					},
@@ -238,45 +298,90 @@
 					<fieldset class="card" style="border: 1px solid var(--divider)">
 						<legend class="badge badge-accent">2. Доставка Новою Поштою</legend>
 						<div class="chips" role="group" aria-label="Спосіб доставки" style="margin: 1rem 0">
-							<button
-								class:is-active={deliveryType === 'branch'}
-								class="chip"
-								type="button"
-								aria-pressed={deliveryType === 'branch'}
-								onclick={() => selectDeliveryType('branch')}
-							>
-								У відділення
-							</button>
-							<button
-								class:is-active={deliveryType === 'parcel_locker'}
-								class="chip"
-								type="button"
-								aria-pressed={deliveryType === 'parcel_locker'}
-								onclick={() => selectDeliveryType('parcel_locker')}
-							>
-								У поштомат
-							</button>
+							{#each methods as item (item.id)}
+								<button
+									class:is-active={deliveryType === item.id}
+									class="chip"
+									type="button"
+									aria-pressed={deliveryType === item.id}
+									onclick={() => selectDeliveryType(item.id)}
+								>
+									{item.name} · {formatPrice(item.priceMinor, item.currency)}
+								</button>
+							{/each}
 						</div>
+						{#if method}
+							<p class="small muted" style="margin: 0 0 1rem">
+								Термін доставки: {formatDays(method)} після відправлення.
+							</p>
+						{/if}
 						<div class="form-grid">
 							<label class="field">
 								Місто
-								<select bind:value={cityId} onchange={() => void selectCity()} required>
-									<option value="">Оберіть місто</option>
+								<input
+									name="city"
+									list="delivery-cities"
+									autocomplete="address-level2"
+									placeholder="Почніть вводити або оберіть"
+									maxlength="80"
+									required
+									bind:value={cityQuery}
+								/>
+								<datalist id="delivery-cities">
 									{#each cities as item (item.id)}
-										<option value={item.id}>{item.name}</option>
+										<option value={item.name}>{item.area ? `${item.area} обл.` : ''}</option>
 									{/each}
-								</select>
+								</datalist>
 							</label>
-							<label class="field">
-								{deliveryType === 'branch' ? 'Відділення' : 'Поштомат'}
-								<select bind:value={warehouseId} required disabled={!cityId}>
-									<option value="">Оберіть {deliveryType === 'branch' ? 'відділення' : 'поштомат'}</option>
-									{#each visibleWarehouses as item (item.id)}
-										<option value={item.id}>{item.name} — {item.address}</option>
-									{/each}
-								</select>
-							</label>
+
+							{#if deliveryType === 'courier'}
+								<label class="field">
+									Адреса
+									<input
+										name="address"
+										autocomplete="street-address"
+										placeholder="Вулиця, будинок, квартира"
+										maxlength="150"
+										required
+										disabled={!cityId}
+										bind:value={courierAddress}
+									/>
+								</label>
+							{:else if knownCity}
+								<label class="field">
+									{pointLabel}
+									<select bind:value={warehouseId} required>
+										<option value="">Оберіть {pointLabel.toLocaleLowerCase('uk')}</option>
+										{#each visibleWarehouses as item (item.id)}
+											<option value={item.id}>{item.name} — {item.address}</option>
+										{/each}
+										<option value={OTHER_POINT}>Інший номер…</option>
+									</select>
+								</label>
+							{/if}
+
+							{#if needsNumber}
+								<label class="field">
+									Номер {deliveryType === 'parcel_locker' ? 'поштомата' : 'відділення'}
+									<input
+										name="point"
+										inputmode="numeric"
+										placeholder="Наприклад, 12"
+										maxlength="5"
+										required
+										disabled={!cityId}
+										bind:value={pointNumber}
+									/>
+								</label>
+							{/if}
 						</div>
+						{#if cityId && !knownCity}
+							<p class="small muted" style="margin: 0.75rem 0 0">
+								Міста «{cityName}» немає в довіднику — вкажіть номер
+								{deliveryType === 'parcel_locker' ? 'поштомата' : 'відділення'} Нової Пошти або оберіть
+								курʼєрську доставку.
+							</p>
+						{/if}
 					</fieldset>
 
 					<fieldset class="card" style="border: 1px solid var(--divider)">
@@ -327,7 +432,7 @@
 							<dt>Знижка</dt>
 							<dd>{quote.discountMinor > 0 ? `−${formatPrice(quote.discountMinor, quote.currency)}` : formatPrice(0, quote.currency)}</dd>
 							<dt>Доставка</dt>
-							<dd>{cityId && warehouseId ? formatPrice(quote.deliveryMinor, quote.currency) : 'оберіть відділення'}</dd>
+							<dd>{cityId && deliveryPointId ? formatPrice(quote.deliveryMinor, quote.currency) : 'оберіть пункт доставки'}</dd>
 						</dl>
 						<div class="total-row">
 							<span>До сплати</span>
