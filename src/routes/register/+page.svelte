@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import type { PageData } from './$types';
 	import { ApiError } from '#lib/api';
-	import { register } from '#lib/session.svelte';
+	import { login, register } from '#lib/session.svelte';
 
 	let { data }: { data: PageData } = $props();
 
@@ -57,6 +57,10 @@
 			if (result.requiresEmailConfirmation) {
 				confirmationSent = true;
 			} else {
+				if (!result.accessToken) {
+					// Demo auth stub confirms the account immediately; open a session.
+					await login(email.trim(), password);
+				}
 				await goto('/');
 			}
 		} catch (cause) {
