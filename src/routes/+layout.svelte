@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import type { LayoutProps } from "./$types";
+	import { cart } from "#lib/cart.svelte";
 	import { logout, restoreSession, session } from "#lib/session.svelte";
 
 	let { children }: LayoutProps = $props();
 
 	onMount(() => {
+		cart.hydrate();
 		void restoreSession();
 	});
 </script>
@@ -16,6 +18,7 @@
 	<a class="brand" href="/">Дизайнер</a>
 	<nav aria-label="Основна навігація">
 		<a href="/catalog">Каталог</a>
+		<a href="/cart">Кошик{cart.count > 0 ? ` (${cart.count})` : ""}</a>
 		{#if session.user}
 			<span class="who">{session.user.fullName}</span>
 			<button type="button" onclick={() => void logout()}>Вийти</button>
