@@ -20,6 +20,7 @@
 		<a href="/catalog">Каталог</a>
 		<a href="/cart">Кошик{cart.count > 0 ? ` (${cart.count})` : ""}</a>
 		{#if session.user}
+			<a href="/account/orders">Замовлення</a>
 			<span class="who">{session.user.fullName}</span>
 			<button type="button" onclick={() => void logout()}>Вийти</button>
 		{:else if session.restored}
