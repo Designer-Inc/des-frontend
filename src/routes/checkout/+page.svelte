@@ -78,7 +78,14 @@
 				? { id: `${deliveryType}:${number}`, name: `${pointLabel} №${number}` }
 				: null;
 		}
-		return warehouse ? { id: warehouse.id, name: `${warehouse.name}, ${warehouse.address}` } : null;
+		if (!warehouse) return null;
+		// Order pages print "{cityName}, {warehouseName}", so drop the city the
+		// directory address starts with.
+		const prefix = `${cityName}, `;
+		const street = warehouse.address.startsWith(prefix)
+			? warehouse.address.slice(prefix.length)
+			: warehouse.address;
+		return { id: warehouse.id, name: `${warehouse.name}, ${street}` };
 	});
 	const deliveryPointId = $derived(deliveryPoint?.id ?? '');
 	const blocking = $derived(
