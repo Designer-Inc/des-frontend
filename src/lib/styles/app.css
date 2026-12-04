@@ -148,6 +148,12 @@ h2 {
 	color: var(--error);
 }
 
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+	border-color: var(--error);
+}
+
 .success {
 	color: var(--success);
 }
