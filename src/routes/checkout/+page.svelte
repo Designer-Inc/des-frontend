@@ -29,6 +29,7 @@
 	let errorCode = $state<string | null>(null);
 	let requestId = $state<string | null>(null);
 	let createdOrderId = $state<string | null>(null);
+	let fieldErrors = $state<Partial<Record<CheckoutField, string>>>({});
 
 	let name = $state('');
 	let email = $state('');
@@ -46,6 +47,22 @@
 	let loadedCityId = '';
 
 	const OTHER_POINT = '__other';
+
+	type CheckoutField = 'name' | 'phone' | 'email' | 'city' | 'point' | 'address';
+
+	// Maps a 422 detail path from POST /orders to the input that shows it.
+	function checkoutField(path: string): CheckoutField | null {
+		if (path === 'customer.name' || path === 'delivery.recipientName') return 'name';
+		if (path === 'customer.phone' || path === 'delivery.recipientPhone') return 'phone';
+		if (path === 'customer.email') return 'email';
+		if (path.startsWith('delivery.city')) return 'city';
+		if (path.startsWith('delivery.warehouse')) return deliveryType === 'courier' ? 'address' : 'point';
+		return null;
+	}
+
+	function clearFieldError(field: CheckoutField): void {
+		if (fieldErrors[field]) fieldErrors = { ...fieldErrors, [field]: undefined };
+	}
 	const POINT_NUMBER = /^[1-9]\d{0,4}$/;
 	const normalize = (value: string) => value.trim().toLocaleLowerCase('uk');
 
@@ -214,6 +231,7 @@
 		error = null;
 		errorCode = null;
 		requestId = null;
+		fieldErrors = {};
 
 		try {
 			const created = await api<OrderCreateResponse>('/orders', {
@@ -260,6 +278,21 @@
 				error = cause.message;
 				errorCode = cause.code;
 				requestId = cause.requestId;
+				if (!createdOrderId && cause.status === 409) {
+					// Stock or a design changed since the quote: recalculate so the
+					// summary shows which lines block the order.
+					error = `Кошик змінився: ${cause.message}. Перевірте позиції в підсумку або поверніться до кошика.`;
+					quoteSignature = '';
+					void loadQuote();
+				} else if (!createdOrderId && cause.status === 422 && cause.details?.length) {
+					const next: Partial<Record<CheckoutField, string>> = {};
+					for (const detail of cause.details) {
+						const field = checkoutField(detail.field ?? '');
+						if (field && !next[field]) next[field] = detail.message;
+					}
+					fieldErrors = next;
+					if (Object.keys(next).length > 0) error = 'Перевірте виділені поля';
+				}
 			} else {
 				error = 'Немає зв’язку з сервером';
 			}
@@ -289,15 +322,18 @@
 						<div class="form-grid" style="margin-top: 1rem">
 							<label class="field">
 								Ім’я та прізвище
-								<input name="name" autocomplete="name" required bind:value={name} />
+								<input name="name" autocomplete="name" required aria-invalid={Boolean(fieldErrors.name)} oninput={() => clearFieldError('name')} bind:value={name} />
+								{#if fieldErrors.name}<span class="small error">{fieldErrors.name}</span>{/if}
 							</label>
 							<label class="field">
 								Телефон
-								<input name="phone" type="tel" autocomplete="tel" required bind:value={phone} />
+								<input name="phone" type="tel" autocomplete="tel" required aria-invalid={Boolean(fieldErrors.phone)} oninput={() => clearFieldError('phone')} bind:value={phone} />
+								{#if fieldErrors.phone}<span class="small error">{fieldErrors.phone}</span>{/if}
 							</label>
 							<label class="field span-2">
 								Email
-								<input name="email" type="email" autocomplete="email" required bind:value={email} />
+								<input name="email" type="email" autocomplete="email" required aria-invalid={Boolean(fieldErrors.email)} oninput={() => clearFieldError('email')} bind:value={email} />
+								{#if fieldErrors.email}<span class="small error">{fieldErrors.email}</span>{/if}
 							</label>
 						</div>
 					</fieldset>
@@ -332,8 +368,11 @@
 									placeholder="Почніть вводити або оберіть"
 									maxlength="80"
 									required
+									aria-invalid={Boolean(fieldErrors.city)}
+									oninput={() => clearFieldError('city')}
 									bind:value={cityQuery}
 								/>
+								{#if fieldErrors.city}<span class="small error">{fieldErrors.city}</span>{/if}
 								<datalist id="delivery-cities">
 									{#each cities as item (item.id)}
 										<option value={item.name}>{item.area ? `${item.area} обл.` : ''}</option>
@@ -351,13 +390,16 @@
 										maxlength="150"
 										required
 										disabled={!cityId}
+										aria-invalid={Boolean(fieldErrors.address)}
+										oninput={() => clearFieldError('address')}
 										bind:value={courierAddress}
 									/>
+									{#if fieldErrors.address}<span class="small error">{fieldErrors.address}</span>{/if}
 								</label>
 							{:else if knownCity}
 								<label class="field">
 									{pointLabel}
-									<select bind:value={warehouseId} required>
+									<select bind:value={warehouseId} required aria-invalid={Boolean(fieldErrors.point)} onchange={() => clearFieldError('point')}>
 										<option value="">Оберіть {pointLabel.toLocaleLowerCase('uk')}</option>
 										{#each visibleWarehouses as item (item.id)}
 											<option value={item.id}>{item.name} — {item.address}</option>
@@ -377,8 +419,11 @@
 										maxlength="5"
 										required
 										disabled={!cityId}
+										aria-invalid={Boolean(fieldErrors.point)}
+										oninput={() => clearFieldError('point')}
 										bind:value={pointNumber}
 									/>
+									{#if fieldErrors.point}<span class="small error">{fieldErrors.point}</span>{/if}
 								</label>
 							{/if}
 						</div>
