@@ -55,7 +55,7 @@
 				await goto(`/login?next=${encodeURIComponent('/admin/orders')}`, { replaceState: true });
 				return;
 			}
-			if (session.user.role !== 'admin' && session.user.role !== 'super_admin') {
+			if (!session.has('admin:orders')) {
 				error = 'Немає доступу до адмінки';
 				loading = false;
 				ready = true;
