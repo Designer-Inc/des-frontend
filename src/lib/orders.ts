@@ -6,6 +6,24 @@ export interface DeliveryCity {
 	area: string | null;
 }
 
+export type DeliveryMethodId = 'branch' | 'parcel_locker' | 'courier';
+
+export interface DeliveryMethod {
+	id: DeliveryMethodId;
+	name: string;
+	priceMinor: number;
+	currency: string;
+	estimatedDaysMin: number;
+	estimatedDaysMax: number;
+}
+
+/** Shown until GET /delivery/methods answers (same demo tariffs). */
+export const DEFAULT_DELIVERY_METHODS: DeliveryMethod[] = [
+	{ id: 'branch', name: 'У відділення', priceMinor: 8000, currency: 'UAH', estimatedDaysMin: 1, estimatedDaysMax: 3 },
+	{ id: 'parcel_locker', name: 'У поштомат', priceMinor: 6000, currency: 'UAH', estimatedDaysMin: 1, estimatedDaysMax: 3 },
+	{ id: 'courier', name: 'Курʼєром на адресу', priceMinor: 14000, currency: 'UAH', estimatedDaysMin: 1, estimatedDaysMax: 2 }
+];
+
 export interface DeliveryWarehouse {
 	id: string;
 	name: string;
