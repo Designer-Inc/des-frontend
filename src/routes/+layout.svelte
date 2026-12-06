@@ -12,6 +12,7 @@
 
 	const current = $derived(page.url.pathname);
 	const isAdmin = $derived(session.has('admin:orders'));
+	const isModerator = $derived(session.has('moderation:review'));
 
 	// Плавний перехід між сторінками через View Transitions API (рекомендований у SvelteKit спосіб).
 	// Без підтримки браузера або при prefers-reduced-motion навігація лишається миттєвою.
@@ -67,6 +68,9 @@
 					Замовлення
 				</a>
 				<a href="/account" aria-current={current === '/account' ? 'page' : undefined}>Профіль</a>
+			{/if}
+			{#if isModerator}
+				<a href="/moderation/designs" aria-current={isActive('/moderation') ? 'page' : undefined}>Модерація</a>
 			{/if}
 			{#if isAdmin}
 				<a href="/admin/orders" aria-current={isActive('/admin') ? 'page' : undefined}>Адмінка</a>
