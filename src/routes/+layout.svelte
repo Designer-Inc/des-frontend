@@ -73,7 +73,7 @@
 				<a href="/moderation/designs" aria-current={isActive('/moderation') ? 'page' : undefined}>Модерація</a>
 			{/if}
 			{#if isAdmin}
-				<a href="/admin/orders" aria-current={isActive('/admin') ? 'page' : undefined}>Адмінка</a>
+				<a href="/admin" aria-current={isActive('/admin') ? 'page' : undefined}>Адмінка</a>
 			{/if}
 		</nav>
 

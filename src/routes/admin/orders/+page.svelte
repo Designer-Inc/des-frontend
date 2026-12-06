@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
+	import StaffNav from '#lib/components/StaffNav.svelte';
 	import { formatPrice } from '#lib/catalog';
 	import {
 		formatDate,
@@ -85,11 +86,7 @@
 
 <main id="main" class="page">
 	<div class="admin-shell">
-		<nav class="admin-nav" aria-label="Адмінка">
-			<a href="/admin/orders" aria-current="page">Замовлення</a>
-			<a href="/catalog">Каталог</a>
-			<a href="/account">Профіль</a>
-		</nav>
+		<StaffNav area="admin" />
 
 		<section>
 			<div class="page-head">

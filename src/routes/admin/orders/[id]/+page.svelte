@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
+	import StaffNav from '#lib/components/StaffNav.svelte';
 	import { formatPrice } from '#lib/catalog';
 	import {
 		ADMIN_STATUS_TRANSITIONS,
@@ -170,11 +171,7 @@
 
 <main id="main" class="page">
 	<div class="admin-shell">
-		<nav class="admin-nav" aria-label="Адмінка">
-			<a href="/admin/orders" aria-current="page">Замовлення</a>
-			<a href="/catalog">Каталог</a>
-			<a href="/account">Профіль</a>
-		</nav>
+		<StaffNav area="admin" />
 
 		<section>
 			<a class="btn btn-ghost btn-sm" href="/admin/orders">← Усі замовлення</a>
