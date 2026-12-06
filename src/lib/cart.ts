@@ -1,5 +1,15 @@
 // Cart lives on the client (PRODUCT_SPEC 2.4). The backend quote is authoritative.
 
+/** Список імен для персоналізації тиражу (FR-30), прикріплений до рядка кошика. */
+export interface ItemPersonalization {
+	listId: string;
+	fileName: string;
+	rowCount: number;
+	textElementId?: string | null;
+	/** Кількість до прикріплення списку: відновлюється, коли список знімають. */
+	previousQuantity?: number;
+}
+
 export interface CartItem {
 	productId: string;
 	variantId: string;
@@ -11,6 +21,7 @@ export interface CartItem {
 	unitPriceMinor: number;
 	currency: string;
 	imageUrl?: string | null;
+	personalization?: ItemPersonalization | null;
 }
 
 export const MAX_QUANTITY = 500;
@@ -23,6 +34,50 @@ export function normalizeQuantity(quantity: number): number {
 
 export function cartKey(item: Pick<CartItem, 'productId' | 'variantId' | 'designId'>): string {
 	return `${item.productId}:${item.variantId}:${item.designId ?? ''}`;
+}
+
+/** Тіло рядка для `/cart/quote` і `/orders`: персоналізація йде лише разом зі списком. */
+export function cartItemPayload(item: CartItem) {
+	return {
+		productId: item.productId,
+		variantId: item.variantId,
+		designId: item.designId ?? undefined,
+		quantity: item.quantity,
+		isSample: item.isSample ?? false,
+		...(item.personalization
+			? {
+					personalizationListId: item.personalization.listId,
+					personalizationTextElementId: item.personalization.textElementId ?? undefined
+				}
+			: {})
+	};
+}
+
+/** Підпис вмісту кошика: змінюється разом з кількістю чи персоналізацією, тож ціна перераховується. */
+export function cartSignature(items: CartItem[]): string {
+	return items
+		.map(
+			(item) =>
+				`${cartKey(item)}=${item.quantity}:${item.personalization?.listId ?? ''}:${item.personalization?.textElementId ?? ''}`
+		)
+		.join('|');
+}
+
+/** Прикріплює або знімає список імен, тримаючи кількість рівною кількості імен. */
+export function withPersonalization(item: CartItem, value: ItemPersonalization | null): CartItem {
+	if (value) {
+		const previousQuantity = item.personalization?.previousQuantity ?? item.quantity;
+		return {
+			...item,
+			personalization: { ...value, previousQuantity },
+			quantity: normalizeQuantity(value.rowCount)
+		};
+	}
+	return {
+		...item,
+		personalization: null,
+		quantity: normalizeQuantity(item.personalization?.previousQuantity ?? item.quantity)
+	};
 }
 
 export function cartCount(items: CartItem[]): number {
@@ -98,5 +153,6 @@ export const BLOCKING_WARNINGS = [
 	'DPI_TOO_LOW',
 	'OUT_OF_STOCK',
 	'DESIGN_NOT_ORDERABLE',
-	'DESIGN_UNAVAILABLE'
+	'DESIGN_UNAVAILABLE',
+	'PERSONALIZATION_MISMATCH'
 ];

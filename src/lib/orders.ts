@@ -1,3 +1,4 @@
+import type { Invoice } from './invoice';
 // Types mirror des-docs/openapi.yaml (Order, Payment, Delivery).
 
 export interface DeliveryCity {
@@ -136,7 +137,7 @@ export interface Order extends OrderSummary {
 	customerNote: string | null;
 	cancellationReason: string | null;
 	payment: Payment | null;
-	invoice: unknown | null;
+	invoice: Invoice | null;
 	shipment: Shipment | null;
 	timeline: Array<{
 		fromStatus?: OrderStatus;
@@ -157,7 +158,7 @@ export interface OrderList {
 export interface OrderCreateResponse {
 	order: Order;
 	payment: Payment | null;
-	invoice: unknown | null;
+	invoice: Invoice | null;
 }
 
 export function formatDate(value: string): string {

@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
 	import { formatPrice } from '#lib/catalog';
-	import { BLOCKING_WARNINGS, cartKey, type CartQuote } from '#lib/cart';
+	import { BLOCKING_WARNINGS, cartItemPayload, cartKey, cartSignature, type CartQuote } from '#lib/cart';
 	import { cart } from '#lib/cart.svelte';
 	import {
 		DEFAULT_DELIVERY_METHODS,
@@ -41,6 +41,7 @@
 	let pointNumber = $state('');
 	let courierAddress = $state('');
 	let disclaimer = $state(false);
+	let paymentMethod = $state<'card' | 'bank_transfer'>('card');
 
 	let quoteSignature = '';
 	let quoteToken = 0;
@@ -131,13 +132,7 @@
 			const result = await api<CartQuote>('/cart/quote', {
 				method: 'POST',
 				body: JSON.stringify({
-					items: cart.items.map((item) => ({
-						productId: item.productId,
-						variantId: item.variantId,
-						designId: item.designId ?? undefined,
-						quantity: item.quantity,
-						isSample: item.isSample ?? false
-					})),
+					items: cart.items.map(cartItemPayload),
 					...(cityId && deliveryPointId ? { delivery: { cityId, warehouseId: deliveryPointId } } : {})
 				})
 			});
@@ -155,7 +150,7 @@
 
 	$effect(() => {
 		if (!ready) return;
-		const next = `${cart.items.map((item) => `${cartKey(item)}=${item.quantity}`).join('|')}|${cityId}|${deliveryPointId}`;
+		const next = `${cartSignature(cart.items)}|${cityId}|${deliveryPointId}`;
 		if (next !== quoteSignature) {
 			quoteSignature = next;
 			void loadQuote();
@@ -238,13 +233,7 @@
 				method: 'POST',
 				headers: { 'Idempotency-Key': crypto.randomUUID() },
 				body: JSON.stringify({
-					items: cart.items.map((item) => ({
-						productId: item.productId,
-						variantId: item.variantId,
-						designId: item.designId ?? undefined,
-						quantity: item.quantity,
-						isSample: item.isSample ?? false
-					})),
+					items: cart.items.map(cartItemPayload),
 					customer: { name, email, phone },
 					delivery: {
 						cityId,
@@ -254,13 +243,19 @@
 						recipientName: name,
 						recipientPhone: phone
 					},
-					paymentMethod: 'card',
+					paymentMethod,
 					disclaimerAccepted: true,
 					disclaimerVersion: DISCLAIMER_VERSION
 				})
 			});
 
 			createdOrderId = created.order.id;
+			if (paymentMethod === 'bank_transfer') {
+				// Рахунок уже виставлено разом із замовленням: платіжна сторінка не потрібна.
+				cart.clear();
+				await goto(`/account/orders/${created.order.id}`);
+				return;
+			}
 			const payment = await api<Payment>(`/orders/${created.order.id}/payment`, {
 				method: 'POST',
 				headers: { 'Idempotency-Key': crypto.randomUUID() },
@@ -450,12 +445,23 @@
 					<fieldset class="card" style="border: 1px solid var(--divider)">
 						<legend class="badge badge-accent">4. Оплата</legend>
 						<label class="checkbox" style="margin-top: 1rem">
-							<input type="radio" checked name="payment" value="card" />
+							<input type="radio" bind:group={paymentMethod} name="payment" value="card" />
 							<span>Онлайн карткою (Visa / Mastercard) через захищену сторінку LiqPay</span>
 						</label>
-						<p class="small muted" style="margin: 0.75rem 0 0">
-							Дані картки вводяться на сторінці провайдера й не проходять через наш сервер.
-						</p>
+						<label class="checkbox" style="margin-top: 0.5rem">
+							<input type="radio" bind:group={paymentMethod} name="payment" value="bank_transfer" />
+							<span>Банківським переказом для компаній: рахунок-фактура PDF, оплата протягом 3 днів</span>
+						</label>
+						{#if paymentMethod === 'card'}
+							<p class="small muted" style="margin: 0.75rem 0 0">
+								Дані картки вводяться на сторінці провайдера й не проходять через наш сервер.
+							</p>
+						{:else}
+							<p class="small muted" style="margin: 0.75rem 0 0">
+								Рахунок формується за <a href="/account/company?next=/checkout">реквізитами вашої компанії</a>; його PDF
+								буде на сторінці замовлення.
+							</p>
+						{/if}
 					</fieldset>
 				</div>
 
@@ -499,12 +505,19 @@
 					{/if}
 
 					<button class="btn btn-block" type="submit" disabled={!canSubmit} style="margin-top: 1rem">
-						{pending ? 'Створюємо замовлення…' : 'Підтвердити й оплатити'}
+						{pending
+							? 'Створюємо замовлення…'
+							: paymentMethod === 'bank_transfer'
+								? 'Підтвердити й отримати рахунок'
+								: 'Підтвердити й оплатити'}
 					</button>
 
 					{#if error}
 						<p class="notice notice-error" role="alert" style="margin-top: 1rem">
 							{error}
+							{#if errorCode === 'COMPANY_PROFILE_INCOMPLETE'}
+								<a class="btn btn-secondary btn-sm" href="/account/company?next=/checkout">Заповнити реквізити</a>
+							{/if}
 							{#if errorCode}<span class="meta">{errorCode}</span>{/if}
 							{#if requestId}<span class="meta">Запит: {requestId}</span>{/if}
 						</p>

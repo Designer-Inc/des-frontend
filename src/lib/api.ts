@@ -82,3 +82,21 @@ async function send<T>(path: string, init: RequestInit, retry: boolean): Promise
 export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 	return send<T>(path, init, true);
 }
+
+/** Бінарна відповідь (наприклад, PDF рахунку): потрібен заголовок Authorization, тому звичайне посилання не підходить. */
+export async function apiBlob(path: string, retry = true): Promise<Blob> {
+	const headers = new Headers();
+	if (accessToken) headers.set("authorization", `Bearer ${accessToken}`);
+
+	const response = await fetch(`/api${path}`, { headers });
+	if (response.status === 401 && retry && (await refreshAccessToken())) {
+		return apiBlob(path, false);
+	}
+	if (!response.ok) {
+		const body = (await response.json().catch(() => ({}))) as Partial<ApiErrorBody> & {
+			error?: Partial<ApiErrorBody>;
+		};
+		throw new ApiError(response.status, body.error ?? body);
+	}
+	return response.blob();
+}

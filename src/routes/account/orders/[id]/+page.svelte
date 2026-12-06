@@ -2,7 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { api, ApiError } from '#lib/api';
+	import { api, apiBlob, ApiError } from '#lib/api';
+	import { INVOICE_STATUS_LABELS, invoicePdfPath, openPdfBlob } from '#lib/invoice';
 	import { formatPrice } from '#lib/catalog';
 	import {
 		formatDate,
@@ -32,6 +33,8 @@
 	let cancelError = $state<string | null>(null);
 	let retrying = $state(false);
 	let retryError = $state<string | null>(null);
+	let pdfBusy = $state(false);
+	let pdfError = $state<string | null>(null);
 
 	async function load(): Promise<void> {
 		loading = true;
@@ -85,6 +88,20 @@
 			retryError = cause instanceof ApiError ? cause.message : 'Не вдалося повторити оплату';
 		} finally {
 			retrying = false;
+		}
+	}
+
+	async function openInvoicePdf(): Promise<void> {
+		if (!order?.invoice) return;
+		pdfBusy = true;
+		pdfError = null;
+		try {
+			const blob = await apiBlob(invoicePdfPath(order.invoice));
+			if (!openPdfBlob(blob)) pdfError = 'Браузер заблокував нову вкладку: дозвольте спливні вікна для сайту';
+		} catch (cause) {
+			pdfError = cause instanceof ApiError ? cause.message : 'Не вдалося відкрити PDF';
+		} finally {
+			pdfBusy = false;
 		}
 	}
 
@@ -209,6 +226,23 @@
 						{retrying ? 'Створюємо платіж…' : 'Повторити оплату'}
 					</button>
 					{#if retryError}<p class="error small" role="alert">{retryError}</p>{/if}
+				{/if}
+
+				{#if order.invoice}
+					<h2>Рахунок-фактура</h2>
+					<p style="margin: 0 0 0.25rem">
+						№ {order.invoice.number}
+						<span class={`badge ${order.invoice.status === 'paid' ? 'badge-success' : ''}`}>
+							{INVOICE_STATUS_LABELS[order.invoice.status]}
+						</span>
+					</p>
+					<p class="small muted" style="margin: 0 0 0.75rem">
+						{formatPrice(order.invoice.totalMinor, order.invoice.currency)} · сплатити до {formatDate(order.invoice.dueAt)}
+					</p>
+					<button class="btn btn-secondary btn-block" type="button" onclick={() => void openInvoicePdf()} disabled={pdfBusy}>
+						{pdfBusy ? 'Готуємо PDF…' : 'Відкрити PDF'}
+					</button>
+					{#if pdfError}<p class="error small" role="alert">{pdfError}</p>{/if}
 				{/if}
 
 				<h2>Сума</h2>
