@@ -125,6 +125,7 @@
 										class="btn btn-secondary btn-sm"
 										type="button"
 										aria-label="Зменшити кількість"
+										disabled={item.quantity <= 1}
 										onclick={() => cart.setQuantity(cartKey(item), item.quantity - 1)}
 									>
 										−

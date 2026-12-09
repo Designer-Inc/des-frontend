@@ -2,12 +2,14 @@
 	import { goto } from '$app/navigation';
 	import type { PageData } from './$types';
 	import { ApiError } from '#lib/api';
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import { login, register } from '#lib/session.svelte';
 
 	let { data }: { data: PageData } = $props();
 
 	let email = $state('');
 	let password = $state('');
+	let confirmPassword = $state('');
 	let fullName = $state('');
 	let phone = $state('');
 	let acceptTerms = $state(false);
@@ -25,6 +27,7 @@
 		if (password.length < 8 || !/\d/.test(password)) {
 			return 'Пароль має містити щонайменше 8 символів і цифру';
 		}
+		if (password !== confirmPassword) return 'Паролі не збігаються';
 		if (!acceptTerms || !acceptPrivacy) return 'Потрібна згода з умовами та політикою';
 		if (!legalReady) return 'Не вдалося завантажити умови. Оновіть сторінку';
 		return null;
@@ -117,18 +120,22 @@
 					<input type="email" name="email" autocomplete="email" required bind:value={email} />
 				</label>
 
-				<label class="field">
-					Пароль
-					<input
-						type="password"
-						name="password"
-						autocomplete="new-password"
-						required
-						minlength="8"
-						bind:value={password}
-					/>
-					<span class="small subtle">Мінімум 8 символів, обов’язково цифра.</span>
-				</label>
+				<PasswordInput
+					label="Пароль"
+					name="password"
+					autocomplete="new-password"
+					minlength={8}
+					hint="Мінімум 8 символів, обов’язково цифра."
+					bind:value={password}
+				/>
+
+				<PasswordInput
+					label="Повторіть пароль"
+					name="confirmPassword"
+					autocomplete="new-password"
+					minlength={8}
+					bind:value={confirmPassword}
+				/>
 
 				<div style="display: grid; gap: 0.5rem">
 					<label class="checkbox">
