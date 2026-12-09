@@ -1,20 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Чашка">
-  <defs>
-    <linearGradient id="ceramic" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4efe0"/>
-      <stop offset="1" stop-color="#d3cbb5"/>
-    </linearGradient>
-    <linearGradient id="art" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#e8e2d0"/>
-      <stop offset="1" stop-color="#b8b8b8"/>
-    </linearGradient>
-  </defs>
-  <rect width="600" height="600" fill="#303030"/>
-  <ellipse cx="300" cy="492" rx="170" ry="24" fill="#000" opacity=".3"/>
-  <path d="M190 190h190v190c0 50-42 82-95 82s-95-32-95-82V190z" fill="url(#ceramic)"/>
-  <path d="M380 230h34c38 0 62 26 62 60s-24 60-62 60h-34v-34h34c18 0 28-10 28-26s-10-26-28-26h-34z" fill="url(#ceramic)"/>
-  <rect x="190" y="190" width="190" height="26" rx="13" fill="#f7f3e8"/>
-  <circle cx="285" cy="318" r="58" fill="url(#art)"/>
-  <path d="M240 348c18-38 34-56 46-56 16 0 22 30 40 30 10 0 18-8 26-24" fill="none" stroke="#262626" stroke-width="7" stroke-linecap="round" opacity=".55"/>
-  <circle cx="270" cy="294" r="9" fill="#262626" opacity=".45"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Mug"><defs><linearGradient id="mug_ceramic" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#f4efe0"/><stop offset="1" stop-color="#d3cbb5"/></linearGradient><linearGradient id="mug_handle" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#f4efe0"/><stop offset="1" stop-color="#d3cbb5"/></linearGradient><linearGradient id="mug_rim" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#aaa18f"/><stop offset="1" stop-color="#655e52"/></linearGradient></defs>
+  <ellipse cx="300" cy="545" rx="122" ry="9" fill="#000000" opacity="0.26"/>
+  <path d="M415 235 C485 207 520 246 515 315 C511 376 480 414 411 399 L408 375 C458 388 483 365 487 313 C491 272 475 251 417 267 Z" fill="url(#mug_handle)" fill-rule="evenodd" stroke="#000000" stroke-opacity="0.22" stroke-width="2"/>
+<path d="M177 207 C180 302 194 444 211 506 Q300 525 389 506 C406 444 420 302 423 207 Z" fill="url(#mug_ceramic)" stroke="#000000" stroke-opacity="0.15" stroke-width="2"/>
+<path d="M197 232 C201 321 212 440 225 493" fill="none" stroke="#ffffff" opacity="0.20" stroke-width="10" stroke-linecap="round"/>
+<path d="M177 209 C180 193 225 181 300 181 C375 181 420 193 423 209 C420 226 375 238 300 238 C225 238 180 226 177 209 Z" fill="url(#mug_rim)"/>
+<ellipse cx="300" cy="209" rx="120" ry="25" fill="url(#mug_ceramic)"/>
+<ellipse cx="300" cy="209" rx="94" ry="15" fill="#8f887a" opacity="0.26"/>
+<path d="M211 504 Q300 520 389 504" fill="none" stroke="#ffffff" opacity="0.22" stroke-width="2"/></svg>

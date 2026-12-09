@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="T-Shirt"><defs><linearGradient id="tshirt_fabric" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient><linearGradient id="tshirt_collar" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient></defs>
+  <ellipse cx="300" cy="545" rx="122" ry="9" fill="#000000" opacity="0.26"/>
+  <path d="M235 145 C250 171 270 183 300 183 C330 183 350 171 365 145 C385 151 405 160 423 171 L483 207 Q490 211 486 220 L458 272 Q453 282 444 276 L409 249 L409 499 Q409 514 394 514 L206 514 Q191 514 191 499 L191 249 L156 276 Q147 282 142 272 L114 220 Q110 211 117 207 L177 171 C195 160 215 151 235 145 Z" fill="url(#tshirt_fabric)"/>
+<path d="M235 145 C250 171 270 183 300 183 C330 183 350 171 365 145" fill="none" stroke="url(#tshirt_collar)" stroke-width="7" stroke-linecap="round"/>
+<path d="M241 151 C255 174 274 185 300 185 C326 185 345 174 359 151" fill="none" stroke="#ffffff" opacity="0.10" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M188 250 Q197 241 207 235 M393 235 Q403 241 412 250" fill="none" stroke="#000000" opacity="0.12" stroke-width="2" stroke-linecap="round"/>
+<path d="M198 493 Q300 499 402 493" fill="none" stroke="#ffffff" opacity="0.09" stroke-width="2"/></svg>

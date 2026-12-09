@@ -32,6 +32,7 @@
 	--radius-lg: 24px;
 	--radius-xl: 32px;
 	--container: 1200px;
+	--media: #55524b;
 	--shadow: 0 24px 80px rgb(0 0 0 / 28%);
 	color-scheme: dark;
 }
@@ -277,8 +278,8 @@ h2 {
 .footer-inner {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-	gap: 2rem;
-	padding-block: 3rem;
+	gap: 2.25rem;
+	padding-block: 3.75rem;
 }
 
 .footer-brand p {
@@ -288,11 +289,24 @@ h2 {
 }
 
 .footer-column h2 {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
 	font-size: 0.85rem;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
 	color: var(--subtle);
 	margin-bottom: 0.75rem;
+}
+
+.footer-column h2 svg {
+	width: 1rem;
+	height: 1rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
 .footer-column ul {
@@ -436,6 +450,22 @@ h2 {
 .badge-success {
 	background: rgb(168 213 162 / 16%);
 	color: var(--success);
+}
+
+.info {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.35rem 0.75rem;
+	margin: 0;
+	font-size: 0.875rem;
+}
+
+.info dt {
+	color: var(--subtle);
+}
+
+.info dd {
+	margin: 0;
 }
 
 .chips {
@@ -658,6 +688,30 @@ h2 {
 	gap: 0.6rem;
 }
 
+.category-list {
+	display: grid;
+	gap: 2px;
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.category-list a {
+	display: flex;
+	align-items: center;
+	padding: 0.5rem 0.6rem;
+	border-radius: var(--radius-sm);
+	color: var(--muted);
+	text-decoration: none;
+	font-size: 0.9rem;
+}
+
+.category-list a:hover,
+.category-list a[aria-current='page'] {
+	background: var(--surface);
+	color: var(--text);
+}
+
 .product-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
@@ -688,7 +742,7 @@ h2 {
 .product-card-media {
 	position: relative;
 	aspect-ratio: 1;
-	background: radial-gradient(circle at 50% 25%, #454545 0%, #303030 70%);
+	background: var(--media);
 	overflow: hidden;
 }
 
@@ -756,7 +810,7 @@ h2 {
 .product-visual {
 	position: sticky;
 	top: 6rem;
-	background: radial-gradient(circle at 50% 20%, #484848 0%, #303030 70%);
+	background: var(--media);
 	border-radius: var(--radius-xl);
 	padding: 2rem;
 	border: 1px solid var(--divider);
@@ -1021,8 +1075,24 @@ tr:last-child td {
 		flex-basis: 100%;
 	}
 
+	.site-nav {
+		flex-basis: 100%;
+		justify-content: center;
+	}
+
 	.header-actions {
 		margin-left: 0;
+		flex-basis: 100%;
+		justify-content: center;
+	}
+
+	.footer-inner {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.footer-brand,
+	.footer-column:last-child {
+		grid-column: 1 / -1;
 	}
 
 	.form-grid {
@@ -1048,3 +1118,7 @@ tr:last-child td {
 .status-cancelled, .status-refunded { background: #4a2f2c; color: var(--error); }
 .status-delivered { background: #2f4230; color: var(--success); }
 .status-in_production, .status-shipped { background: #343b4a; color: #b8c8e8; }
+.status-published { background: #2f4230; color: var(--success); }
+.status-pending_moderation { background: #4a4230; color: #f0d9a6; }
+.status-rejected, .status-hidden { background: #4a2f2c; color: var(--error); }
+.status-draft, .status-archived { color: var(--muted); }

@@ -1,20 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Екосумка">
-  <defs>
-    <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#efe9d6"/>
-      <stop offset="1" stop-color="#cdc4aa"/>
-    </linearGradient>
-    <linearGradient id="print" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#262626"/>
-      <stop offset="1" stop-color="#4a4a4a"/>
-    </linearGradient>
-  </defs>
-  <rect width="600" height="600" fill="#303030"/>
-  <ellipse cx="300" cy="520" rx="180" ry="24" fill="#000" opacity=".28"/>
-  <path d="M170 230h260l-28 250c-2 18-16 30-34 30H232c-18 0-32-12-34-30l-28-250z" fill="url(#canvas)"/>
-  <path d="M225 250c0-58 30-98 75-98s75 40 75 98" fill="none" stroke="#cfc7ae" stroke-width="18" stroke-linecap="round"/>
-  <path d="M225 250c0-58 30-98 75-98s75 40 75 98" fill="none" stroke="#262626" stroke-width="4" stroke-linecap="round" opacity=".25"/>
-  <circle cx="300" cy="360" r="66" fill="url(#print)" opacity=".92"/>
-  <path d="M268 376c14-38 22-56 32-56 12 0 16 30 32 30 8 0 14-8 20-24" fill="none" stroke="#e8e2d0" stroke-width="6" stroke-linecap="round"/>
-  <circle cx="282" cy="338" r="7" fill="#e8e2d0" opacity=".8"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Tote"><defs><linearGradient id="bag_fabric" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#efe9d6"/><stop offset="1" stop-color="#cdc4aa"/></linearGradient><linearGradient id="bag_strap" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#efe9d6"/><stop offset="1" stop-color="#cdc4aa"/></linearGradient></defs>
+  <ellipse cx="300" cy="545" rx="122" ry="9" fill="#000000" opacity="0.26"/>
+  <path d="M218 230 C218 124 270 124 270 230" fill="none" stroke="url(#bag_strap)" stroke-width="19" stroke-linecap="round"/>
+<path d="M330 230 C330 124 382 124 382 230" fill="none" stroke="url(#bag_strap)" stroke-width="19" stroke-linecap="round"/>
+<path d="M170 224 Q170 216 181 216 L419 216 Q430 216 430 227 L411 497 Q410 512 395 512 L205 512 Q190 512 189 497 Z" fill="url(#bag_fabric)" stroke="#000000" stroke-opacity="0.14" stroke-width="2"/>
+<path d="M181 228 L419 228" fill="none" stroke="#ffffff" opacity="0.20" stroke-width="2"/>
+<path d="M187 241 L205 493" fill="none" stroke="#ffffff" opacity="0.10" stroke-width="3"/>
+<path d="M413 241 L395 493" fill="none" stroke="#000000" opacity="0.08" stroke-width="3"/>
+
+<path d="M190 491 Q300 500 410 491" fill="none" stroke="#000000" opacity="0.12" stroke-width="2"/></svg>

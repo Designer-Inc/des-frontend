@@ -1,19 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Постер">
-  <defs>
-    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4efe0"/>
-      <stop offset="1" stop-color="#d8d0ba"/>
-    </linearGradient>
-    <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#e0675a"/>
-      <stop offset="1" stop-color="#8f3d34"/>
-    </linearGradient>
-  </defs>
-  <rect width="600" height="600" fill="#303030"/>
-  <ellipse cx="300" cy="520" rx="180" ry="22" fill="#000" opacity=".28"/>
-  <rect x="170" y="90" width="260" height="380" rx="8" fill="url(#paper)" transform="rotate(-2 300 280)"/>
-  <circle cx="300" cy="225" r="72" fill="url(#sun)"/>
-  <path d="M190 360c42-52 82-70 110-70s68 18 110 70v50H190z" fill="#262626" opacity=".78"/>
-  <path d="M212 410h176" stroke="#e8e2d0" stroke-width="6" stroke-linecap="round" opacity=".35"/>
-  <circle cx="300" cy="225" r="98" fill="none" stroke="#262626" stroke-width="1.5" opacity=".25" stroke-dasharray="4 8"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Poster"><defs><linearGradient id="poster_paper" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#f4efe0"/><stop offset="1" stop-color="#d8d0ba"/></linearGradient><linearGradient id="poster_frame" x1="0" y1="0" x2="1" y2="0.2"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#3a3a3a"/></linearGradient></defs>
+  <ellipse cx="300" cy="545" rx="122" ry="9" fill="#000000" opacity="0.26"/>
+  <path d="M178 112 L422 112 L422 520 L178 520 Z" fill="url(#poster_paper)"/>
+<path d="M183 118 L417 118" stroke="#ffffff" opacity="0.30" stroke-width="2"/>
+<path d="M181 116 L181 516" stroke="#ffffff" opacity="0.14" stroke-width="2"/></svg>

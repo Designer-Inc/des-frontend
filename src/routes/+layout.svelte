@@ -21,9 +21,10 @@
 	}
 </script>
 
-<a class="skip-link" href="#main">Перейти до вмісту</a>
+<div class="site-shell">
+	<a class="skip-link" href="#main">Перейти до вмісту</a>
 
-<header class="site-header">
+	<header class="site-header">
 	<div class="container header-inner">
 		<a class="logo" href="/" aria-label="Дизайнер — на головну">
 			<span class="logo-mark" aria-hidden="true">Д</span>
@@ -73,7 +74,7 @@
 
 {@render children()}
 
-<footer class="site-footer">
+	<footer class="site-footer">
 	<div class="container footer-inner">
 		<div class="footer-brand">
 			<a class="logo" href="/">
@@ -83,7 +84,7 @@
 			<p>Друк твого дизайну на футболках, худі, чашках і постерах. Демо-оплата й доставка Новою Поштою.</p>
 		</div>
 		<div class="footer-column">
-			<h2>Покупцям</h2>
+			<h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg> Покупцям</h2>
 			<ul>
 				<li><a href="/catalog">Каталог</a></li>
 				<li><a href="/cart">Кошик</a></li>
@@ -91,7 +92,7 @@
 			</ul>
 		</div>
 		<div class="footer-column">
-			<h2>Доставка</h2>
+			<h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h10v9H3z"/><path d="M13 10h4l3 3v3h-7z"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/></svg> Доставка</h2>
 			<ul>
 				<li>Нова Пошта</li>
 				<li>Відділення й поштомати</li>
@@ -99,7 +100,7 @@
 			</ul>
 		</div>
 		<div class="footer-column">
-			<h2>Контакти</h2>
+			<h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Контакти</h2>
 			<ul>
 				<li><a href="mailto:hello@dyzainer.ua">hello@dyzainer.ua</a></li>
 				<li>Пн–Пт, 10:00–18:00</li>
@@ -110,9 +111,20 @@
 		<span>© 2026 Дизайнер. Демонстраційний продукт.</span>
 		<span>Оплата карткою · Дані картки не зберігаються</span>
 	</div>
-</footer>
+	</footer>
+</div>
 
 <style>
+	.site-shell {
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+	}
+
+	.site-shell :global(main) {
+		flex: 1 0 auto;
+	}
+
 	.visually-hidden {
 		position: absolute;
 		width: 1px;
