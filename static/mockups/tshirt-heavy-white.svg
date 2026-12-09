@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="T-Shirt Heavy White"><defs><linearGradient id="tshirt_heavy_white_fabric" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#f7f3e8"/><stop offset="1" stop-color="#cfc6b4"/></linearGradient><linearGradient id="tshirt_heavy_white_collar" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#f7f3e8"/><stop offset="1" stop-color="#cfc6b4"/></linearGradient></defs>
+  <ellipse cx="300" cy="545" rx="122" ry="9" fill="#000000" opacity="0.26"/>
+  <path d="M220 143 C244 170 270 183 300 183 C330 183 356 170 380 143 C402 150 423 159 444 172 L508 210 Q516 215 512 225 L481 282 Q476 292 466 286 L434 262 L434 499 Q434 514 418 514 L182 514 Q166 514 166 499 L166 262 L134 286 Q124 292 119 282 L88 225 Q84 215 92 210 L156 172 C177 159 198 150 220 143 Z" fill="url(#tshirt_heavy_white_fabric)"/>
+<path d="M220 143 C244 170 270 183 300 183 C330 183 356 170 380 143" fill="none" stroke="url(#tshirt_heavy_white_collar)" stroke-width="7" stroke-linecap="round"/>
+<path d="M226 149 C247 174 272 186 300 186 C328 186 353 174 374 149" fill="none" stroke="#ffffff" opacity="0.10" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M348 267 Q348 263 353 263 L397 263 Q402 263 402 268 L402 326 Q402 330 397 330 L353 330 Q348 330 348 326 Z" fill="none" stroke="#000000" opacity="0.35" stroke-width="2"/>
+<path d="M351 267 L399 267" fill="none" stroke="#ffffff" opacity="0.15" stroke-width="1.4"/>
+<path d="M173 493 Q300 500 427 493" fill="none" stroke="#ffffff" opacity="0.09" stroke-width="2"/></svg>

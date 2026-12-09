@@ -87,7 +87,7 @@
 			<h1>Історія замовлень</h1>
 			<p>Відстежуйте статус друку та доставки.</p>
 		</div>
-		<a class="btn btn-secondary btn-sm" href="/catalog">← До каталогу</a>
+		<a class="btn btn-ghost btn-sm" href="/catalog">← До каталогу</a>
 	</div>
 
 	{#if !ready}

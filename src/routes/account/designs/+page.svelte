@@ -79,9 +79,9 @@
 	<div class="page-head">
 		<div>
 			<h1>Мої дизайни</h1>
-			<p>Чернетки, з яких можна оформити замовлення.</p>
+			<p>Чернетки, опубліковані макети й замовлення з них.</p>
 		</div>
-		<a class="btn btn-secondary btn-sm" href="/catalog">← До каталогу</a>
+		<a class="btn btn-ghost btn-sm" href="/catalog">← До каталогу</a>
 	</div>
 
 	{#if !ready || loading}
@@ -103,13 +103,16 @@
 						<p>
 							{design.baseProduct?.name ?? 'Товар'} · {formatDate(design.updatedAt)}
 						</p>
-						<span class="badge">{STATUS_LABELS[design.status] ?? design.status}</span>
+						<span class={`badge status-${design.status}`}>{STATUS_LABELS[design.status] ?? design.status}</span>
 					</div>
-					{#if design.baseProduct}
-						<a class="btn btn-secondary btn-sm" href={`/editor/${design.baseProduct.id}`}>
-							Новий макет
-						</a>
-					{/if}
+					<div class="design-card-actions">
+						<a class="btn btn-secondary btn-sm" href={`/designs/${design.id}`}>Переглянути</a>
+						{#if design.baseProduct && ['draft', 'rejected'].includes(design.status)}
+							<a class="btn btn-sm" href={`/editor/${design.baseProduct.id}?design=${design.id}`}>
+								Редагувати
+							</a>
+						{/if}
+					</div>
 					{#if design.status === 'draft' || design.status === 'rejected'}
 						<button class="btn btn-danger btn-sm" type="button" onclick={() => void remove(design)}>
 							Видалити
@@ -120,3 +123,11 @@
 		</ul>
 	{/if}
 </main>
+
+<style>
+	.design-card-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+</style>

@@ -1,20 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Худі">
-  <defs>
-    <linearGradient id="fabric" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#efe9d6"/>
-      <stop offset="1" stop-color="#cfc7ae"/>
-    </linearGradient>
-    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#000" stop-opacity="0"/>
-      <stop offset="1" stop-color="#000" stop-opacity=".18"/>
-    </linearGradient>
-  </defs>
-  <rect width="600" height="600" fill="#303030"/>
-  <ellipse cx="300" cy="540" rx="190" ry="26" fill="#000" opacity=".28"/>
-  <path d="M190 130c30-22 62-32 110-32s80 10 110 32l58 44-46 74-40-28v250c0 22-14 34-36 34H254c-22 0-36-12-36-34V220l-40 28-46-74 58-44z" fill="url(#fabric)"/>
-  <path d="M190 130c30-22 62-32 110-32s80 10 110 32l58 44-46 74-40-28v250c0 22-14 34-36 34H254c-22 0-36-12-36-34V220l-40 28-46-74 58-44z" fill="url(#shade)"/>
-  <path d="M248 108c12 32 28 48 52 48s40-16 52-48c-18-6-34-10-52-10s-34 4-52 10z" fill="#262626" opacity=".22"/>
-  <path d="M232 252c40 18 96 18 136 0v48c-40 18-96 18-136 0z" fill="#262626" opacity=".1"/>
-  <rect x="268" y="206" width="64" height="6" rx="3" fill="#262626" opacity=".25"/>
-  <rect x="268" y="222" width="44" height="6" rx="3" fill="#262626" opacity=".18"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Hoodie"><defs><linearGradient id="hoodie_fabric" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient><linearGradient id="hoodie_hood" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient><linearGradient id="hoodie_inside" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#242424"/><stop offset="1" stop-color="#111111"/></linearGradient><linearGradient id="hoodie_cuff" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient><linearGradient id="hoodie_pocket" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient><linearGradient id="hoodie_metal" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#3a3a3a"/></linearGradient></defs>
+  <ellipse cx="300" cy="545" rx="122" ry="9" fill="#000000" opacity="0.26"/>
+  <path d="M224 165 C207 135 215 103 241 83 C258 70 280 65 300 70 C320 65 342 70 359 83 C385 103 393 135 376 165 L351 190 L249 190 Z" fill="url(#hoodie_hood)"/>
+<path d="M248 151 C253 117 274 91 300 88 C326 91 347 117 352 151 L338 171 Q300 189 262 171 Z" fill="url(#hoodie_inside)"/>
+<path d="M251 147 Q300 177 349 147" fill="none" stroke="#ffffff" opacity="0.13" stroke-width="3"/>
+<path d="M224 161 C207 164 190 172 174 183 L112 223 Q103 229 107 241 L145 330 Q149 340 159 336 L189 321 L189 489 Q189 510 208 510 L392 510 Q411 510 411 489 L411 321 L441 336 Q451 340 455 330 L493 241 Q497 229 488 223 L426 183 C410 172 393 164 376 161 C357 181 331 190 300 190 C269 190 243 181 224 161 Z" fill="url(#hoodie_fabric)"/>
+<path d="M144 317 L171 307 L186 344 L156 355 Q150 357 147 350 Z" fill="url(#hoodie_cuff)"/>
+<path d="M456 317 L429 307 L414 344 L444 355 Q450 357 453 350 Z" fill="url(#hoodie_cuff)"/>
+<path d="M151 321 L163 350 M159 318 L171 347 M443 321 L431 350 M451 318 L439 347" fill="none" stroke="#000000" opacity="0.16" stroke-width="1.6"/>
+<path d="M209 493 Q300 501 391 493 L390 510 L210 510 Z" fill="url(#hoodie_cuff)"/>
+<path d="M220 499 Q300 506 380 499 M220 504 Q300 511 380 504" fill="none" stroke="#000000" opacity="0.16" stroke-width="1.5"/>
+<path d="M211 354 Q300 374 389 354 L375 438 Q300 459 225 438 Z" fill="url(#hoodie_pocket)" stroke="#000000" stroke-opacity="0.22" stroke-width="1.5"/>
+<path d="M220 358 Q300 377 380 358" fill="none" stroke="#ffffff" opacity="0.13" stroke-width="2"/>
+<path d="M282 165 L276 225 M318 165 L324 225" fill="none" stroke="#c6bdad" opacity="0.82" stroke-width="3" stroke-linecap="round"/><circle cx="276" cy="226" r="3.2" fill="#b8ae9d"/><circle cx="324" cy="226" r="3.2" fill="#b8ae9d"/>
+
+<path d="M193 326 Q207 321 220 325 M380 325 Q393 321 407 326" fill="none" stroke="#ffffff" opacity="0.10" stroke-width="2"/></svg>

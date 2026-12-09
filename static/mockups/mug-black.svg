@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Mug Black"><defs><linearGradient id="mug_black_ceramic" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient><linearGradient id="mug_black_handle" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient><linearGradient id="mug_black_rim" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#555555"/><stop offset="1" stop-color="#202020"/></linearGradient></defs>
+  <ellipse cx="300" cy="545" rx="122" ry="9" fill="#000000" opacity="0.26"/>
+  <path d="M415 235 C485 207 520 246 515 315 C511 376 480 414 411 399 L408 375 C458 388 483 365 487 313 C491 272 475 251 417 267 Z" fill="url(#mug_black_handle)" fill-rule="evenodd" stroke="#000000" stroke-opacity="0.22" stroke-width="2"/>
+<path d="M177 207 C180 302 194 444 211 506 Q300 525 389 506 C406 444 420 302 423 207 Z" fill="url(#mug_black_ceramic)" stroke="#000000" stroke-opacity="0.15" stroke-width="2"/>
+<path d="M197 232 C201 321 212 440 225 493" fill="none" stroke="#ffffff" opacity="0.20" stroke-width="10" stroke-linecap="round"/>
+<path d="M177 209 C180 193 225 181 300 181 C375 181 420 193 423 209 C420 226 375 238 300 238 C225 238 180 226 177 209 Z" fill="url(#mug_black_rim)"/>
+<ellipse cx="300" cy="209" rx="120" ry="25" fill="url(#mug_black_ceramic)"/>
+<ellipse cx="300" cy="209" rx="94" ry="15" fill="#8f887a" opacity="0.26"/>
+<path d="M211 504 Q300 520 389 504" fill="none" stroke="#ffffff" opacity="0.22" stroke-width="2"/></svg>

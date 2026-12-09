@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Long Tote Black"><defs><linearGradient id="tote_long_black_fabric" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient><linearGradient id="tote_long_black_strap" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient></defs>
+  <ellipse cx="300" cy="545" rx="122" ry="9" fill="#000000" opacity="0.26"/>
+  <path d="M224 235 C224 112 272 112 272 235" fill="none" stroke="url(#tote_long_black_strap)" stroke-width="13" stroke-linecap="round"/>
+<path d="M328 235 C328 112 376 112 376 235" fill="none" stroke="url(#tote_long_black_strap)" stroke-width="13" stroke-linecap="round"/>
+<path d="M170 224 Q170 216 181 216 L419 216 Q430 216 430 227 L411 497 Q410 512 395 512 L205 512 Q190 512 189 497 Z" fill="url(#tote_long_black_fabric)" stroke="#000000" stroke-opacity="0.14" stroke-width="2"/>
+<path d="M181 228 L419 228" fill="none" stroke="#ffffff" opacity="0.20" stroke-width="2"/>
+<path d="M187 241 L205 493" fill="none" stroke="#ffffff" opacity="0.10" stroke-width="3"/>
+<path d="M413 241 L395 493" fill="none" stroke="#000000" opacity="0.08" stroke-width="3"/>
+<path d="M228 338 Q300 344 372 338 L372 461 Q300 468 228 461 Z" fill="none" stroke="#000000" opacity="0.34" stroke-width="2"/>
+<path d="M233 343 Q300 349 367 343" fill="none" stroke="#ffffff" opacity="0.16" stroke-width="1.5"/>
+<path d="M190 491 Q300 500 410 491" fill="none" stroke="#000000" opacity="0.12" stroke-width="2"/></svg>

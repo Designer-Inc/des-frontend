@@ -5,7 +5,7 @@
 
 	let { data }: { data: PageData } = $props();
 
-	const heroArt = productArt({ slug: 'classic-tshirt', name: 'Classic T-shirt' });
+	const heroArt = '/mockups/dead-inside.png';
 </script>
 
 <svelte:head>

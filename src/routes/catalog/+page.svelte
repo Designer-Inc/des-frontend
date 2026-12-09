@@ -68,16 +68,15 @@
 
 			<div class="filter-group">
 				<h2>Категорії</h2>
-				<ul class="chips" style="display: grid">
+				<ul class="category-list">
 					<li>
-						<a class="chip" href={href({ category: null, page: 1 })} aria-current={!data.categoryId ? 'page' : undefined}>
+						<a href={href({ category: null, page: 1 })} aria-current={!data.categoryId ? 'page' : undefined}>
 							Усі
 						</a>
 					</li>
 					{#each data.categories as category (category.id)}
 						<li>
 							<a
-								class="chip"
 								href={href({ category: category.id, page: 1 })}
 								aria-current={data.categoryId === category.id ? 'page' : undefined}
 							>

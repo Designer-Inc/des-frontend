@@ -19,5 +19,5 @@ export const load: PageLoad = async ({ fetch, params, url }) => {
 	const variantId = url.searchParams.get('variant');
 	const variant = variants.find((v) => v.id === variantId) ?? defaultVariant(variants);
 
-	return { product, variant, printArea: product.printAreas[0] ?? null };
+	return { product, variant, printArea: product.printAreas[0] ?? null, designId: url.searchParams.get('design') };
 };

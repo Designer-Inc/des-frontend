@@ -2,7 +2,7 @@
 	import { formatPrice, type ProductVariant } from '#lib/catalog';
 	import { cart } from '#lib/cart.svelte';
 	import VariantPicker from '#lib/components/VariantPicker.svelte';
-	import { productArt } from '#lib/product-art';
+	import { productArt, variantArt } from '#lib/product-art';
 	import { activeVariants, defaultVariant, isInStock } from '#lib/variants';
 	import type { PageData } from './$types';
 
@@ -16,7 +16,9 @@
 		picked && variants.some((v) => v.id === picked?.id) ? picked : defaultVariant(variants)
 	);
 
-	const art = $derived(product.coverImageUrl ?? productArt(product));
+	const art = $derived(
+		selected ? variantArt(product, selected.colorName) : productArt(product)
+	);
 	const priceMinor = $derived(product.basePriceMinor + (selected?.priceDeltaMinor ?? 0));
 	const canCustomize = $derived(!selected || isInStock(selected));
 	const editorHref = $derived(

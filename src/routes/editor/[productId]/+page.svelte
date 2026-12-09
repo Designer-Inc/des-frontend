@@ -3,7 +3,13 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
 	import { cart } from '#lib/cart.svelte';
-	import { productArt } from '#lib/product-art';
+	import DesignPreview from '#lib/components/DesignPreview.svelte';
+	import {
+		canvasSize,
+		normalizeCanvas,
+		type DesignCanvas
+	} from '#lib/design-preview';
+	import { productArt, variantArt } from '#lib/product-art';
 	import { restoreSession, session } from '#lib/session.svelte';
 	import type { Canvas, FabricImage, FabricObject } from 'fabric';
 	import { ARTWORK_ACCEPT, ARTWORK_ERRORS, checkArtwork } from '#lib/editor/artwork';
@@ -34,6 +40,10 @@
 
 	interface Design {
 		id: string;
+		title: string | null;
+		status: string;
+		canvas: DesignCanvas;
+		baseProduct: { id: string } | null;
 	}
 
 	let { data }: { data: PageData } = $props();
@@ -59,6 +69,13 @@
 
 	const OUT_OF_AREA = 'Об’єкт не може виходити за межі зони друку';
 
+	let pxPerMm = $state(0);
+	let previewOpen = $state(false);
+	let isEmpty = $state(true);
+	let previewCanvas = $state<DesignCanvas | null>(null);
+	const art = $derived(
+		data.variant ? variantArt(product, data.variant.colorName) : productArt(product)
+	);
 	let quality = $state<{ dpi: number; level: DpiLevel } | null>(null);
 
 	function measureSelected(): { dpi: number; level: DpiLevel } | null {
@@ -67,8 +84,8 @@
 		const object = canvas.getActiveObject();
 		if (!(object instanceof fabric.FabricImage) || !object.width) return null;
 
-		// Object width is in canvas px; mockupPxPerMm converts it to printed millimetres.
-		const printedWidthMm = (object.width * Math.abs(object.scaleX)) / area.mockupPxPerMm;
+		// Object width is in canvas px; pxPerMm converts it to printed millimetres.
+		const printedWidthMm = (object.width * Math.abs(object.scaleX)) / pxPerMm;
 		const dpi = effectiveDpi(object.width, printedWidthMm);
 
 		return dpi === null ? null : { dpi, level: dpiLevel(dpi) };
@@ -84,15 +101,52 @@
 		let observer: ResizeObserver | undefined;
 
 		// ADR-0004: canvas coordinates are mockup pixels of the print area.
-		const width = Math.round(area.widthMm * area.mockupPxPerMm);
-		const height = Math.round(area.heightMm * area.mockupPxPerMm);
+		const size = { width: 0, height: 0 };
 
 		(async () => {
+			let opened: Design | null = null;
+			if (data.designId) {
+				await restoreSession();
+				if (!session.user) {
+					message = 'Увійдіть, щоб відкрити збережений макет';
+					return;
+				}
+				try {
+					opened = await api<Design>(`/designs/${encodeURIComponent(data.designId)}`);
+				} catch {
+					message = 'Не вдалося відкрити макет';
+					return;
+				}
+				if (opened.baseProduct && opened.baseProduct.id !== product.id) {
+					await goto(`/editor/${opened.baseProduct.id}?design=${opened.id}`, { replaceState: true });
+					return;
+				}
+				if (!['draft', 'rejected'].includes(opened.status)) {
+					await goto(`/designs/${opened.id}`, { replaceState: true });
+					return;
+				}
+			}
+
 			fabric = await import('fabric');
 			if (disposed || !canvasEl) return;
+			await document.fonts.ready;
 			(fabric.FabricObject as unknown as { customProperties: string[] }).customProperties = [
 				'fileId'
 			];
+
+			if (opened?.canvas) {
+				const fromDesign = canvasSize(opened.canvas);
+				size.width = fromDesign.width;
+				size.height = fromDesign.height;
+				pxPerMm = opened.canvas.pxPerMm;
+			} else {
+				size.width = Math.round(area.widthMm * area.mockupPxPerMm);
+				size.height = Math.round(area.heightMm * area.mockupPxPerMm);
+				pxPerMm = area.mockupPxPerMm;
+			}
+
+			const width = size.width;
+			const height = size.height;
 
 			canvas = new fabric.Canvas(canvasEl, {
 				width,
@@ -101,7 +155,6 @@
 				preserveObjectStacking: true
 			});
 
-			const pxPerMm = area.mockupPxPerMm;
 			const updateSelection = () => {
 				const active = canvas?.getActiveObject();
 				hasSelection = !!active;
@@ -129,7 +182,10 @@
 					angle: object.angle
 				});
 
-			canvas.on('object:added', ({ target }) => remember(target));
+			canvas.on('object:added', ({ target }) => {
+				remember(target);
+				isEmpty = false;
+			});
 
 			// Moving: slide along the edge instead of leaving the area.
 			// Fabric does not refresh coords mid-transform, so setCoords() before measuring.
@@ -170,6 +226,17 @@
 			observer = new ResizeObserver(fit);
 			if (stageEl) observer.observe(stageEl);
 			fit();
+
+			if (opened?.canvas) {
+				await canvas.loadFromJSON(normalizeCanvas(opened.canvas));
+				if (disposed) return;
+				canvas.backgroundColor = data.variant?.colorHex ?? '#ffffff';
+				canvas.requestRenderAll();
+				designId = opened.id;
+				savedMessage = `Відкрито «${opened.title ?? 'макет'}»`;
+			}
+
+			isEmpty = canvas.getObjects().length === 0;
 			ready = true;
 		})();
 
@@ -300,7 +367,7 @@
 			printAreaId: area.id,
 			widthMm: area.widthMm,
 			heightMm: area.heightMm,
-			pxPerMm: area.mockupPxPerMm,
+			pxPerMm,
 			objects
 		};
 	}
@@ -362,7 +429,7 @@
 			variantName: `${data.variant.colorName} / ${data.variant.size}`,
 			unitPriceMinor: product.basePriceMinor + data.variant.priceDeltaMinor,
 			currency: product.currency,
-			imageUrl: data.variant.mockupUrl ?? productArt(product)
+			imageUrl: variantArt(product, data.variant.colorName)
 		});
 		await goto('/cart');
 	}
@@ -387,6 +454,14 @@
 		canvas.requestRenderAll();
 		hasSelection = false;
 		quality = null;
+		isEmpty = canvas.getObjects().length === 0;
+	}
+
+	function openPreview() {
+		const payload = canvasPayload();
+		if (!payload) return;
+		previewCanvas = payload;
+		previewOpen = true;
 	}
 </script>
 
@@ -395,8 +470,8 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main id="main" class="editor">
-	<a class="back" href="/product/{product.id}">← {product.name}</a>
+<main id="main" class="page">
+	<a class="btn btn-ghost btn-sm" href="/product/{product.id}">← {product.name}</a>
 	<h1>Конструктор</h1>
 	{#if data.variant}
 		<p class="variant">{data.variant.colorName}, {data.variant.size}</p>
@@ -427,6 +502,9 @@
 				</button>
 				<button type="button" class="secondary" onclick={() => void saveDesign()} disabled={!ready || saving}>
 					{saving ? 'Зберігаємо…' : 'Зберегти макет'}
+				</button>
+				<button type="button" class="secondary" onclick={openPreview} disabled={!ready || busy}>
+					Перегляд
 				</button>
 				<button type="button" onclick={() => void saveAndAdd()} disabled={!ready || saving || !data.variant}>
 					Додати в кошик
@@ -465,23 +543,29 @@
 				ondrop={onDrop}
 			>
 				<canvas bind:this={canvasEl}></canvas>
-				{#if !ready}<p class="loading">Завантаження конструктора…</p>{/if}
+				{#if !ready}
+					<p class="loading">Завантаження конструктора…</p>
+				{:else if isEmpty}
+					<p class="stage-hint">Додайте зображення або текст, щоб побачити макет</p>
+				{/if}
 			</div>
 		</div>
+
+		{#if previewOpen && previewCanvas}
+			<dialog open class="preview-dialog" aria-label="Перегляд макета на товарі">
+				<div class="preview-head">
+					<h2>Перегляд</h2>
+					<button type="button" class="secondary" onclick={() => (previewOpen = false)}>
+						Закрити
+					</button>
+				</div>
+				<DesignPreview canvas={previewCanvas} product={product} art={art} />
+			</dialog>
+		{/if}
 	{/if}
 </main>
 
 <style>
-	.editor {
-		max-width: 72rem;
-		margin: 0 auto;
-		padding: 2rem 1rem 4rem;
-	}
-
-	.back {
-		color: var(--muted);
-	}
-
 	.variant {
 		color: var(--muted);
 	}
@@ -550,22 +634,6 @@
 		color: var(--muted);
 	}
 
-	.info {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: 0.35rem 0.75rem;
-		margin: 0;
-		font-size: 0.875rem;
-	}
-
-	.info dt {
-		color: var(--subtle);
-	}
-
-	.info dd {
-		margin: 0;
-	}
-
 	.quality {
 		margin: 0;
 		font-weight: 600;
@@ -585,6 +653,8 @@
 
 	.stage {
 		position: relative;
+		display: grid;
+		place-items: center;
 		min-width: 0;
 		background: var(--surface);
 		border: 1px solid var(--divider);
@@ -604,5 +674,45 @@
 		place-items: center;
 		margin: 0;
 		color: var(--muted);
+	}
+
+	.stage-hint {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		margin: 0;
+		padding: 2rem;
+		color: var(--muted);
+		text-align: center;
+		pointer-events: none;
+	}
+
+	.preview-dialog {
+		position: fixed;
+		inset: 0;
+		width: min(32rem, calc(100vw - 2rem));
+		max-height: calc(100vh - 2rem);
+		margin: auto;
+		padding: 1rem;
+		overflow: auto;
+		border: 0;
+		border-radius: var(--radius-lg);
+		background: var(--card);
+		color: inherit;
+		box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
+	}
+
+	.preview-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 0.75rem;
+	}
+
+	.preview-head h2 {
+		margin: 0;
+		font-size: 1.1rem;
 	}
 </style>

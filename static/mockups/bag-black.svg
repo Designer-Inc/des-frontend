@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Tote Black"><defs><linearGradient id="bag_black_fabric" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient><linearGradient id="bag_black_strap" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#161616"/></linearGradient></defs>
+  <ellipse cx="300" cy="545" rx="122" ry="9" fill="#000000" opacity="0.26"/>
+  <path d="M218 230 C218 124 270 124 270 230" fill="none" stroke="url(#bag_black_strap)" stroke-width="19" stroke-linecap="round"/>
+<path d="M330 230 C330 124 382 124 382 230" fill="none" stroke="url(#bag_black_strap)" stroke-width="19" stroke-linecap="round"/>
+<path d="M170 224 Q170 216 181 216 L419 216 Q430 216 430 227 L411 497 Q410 512 395 512 L205 512 Q190 512 189 497 Z" fill="url(#bag_black_fabric)" stroke="#000000" stroke-opacity="0.14" stroke-width="2"/>
+<path d="M181 228 L419 228" fill="none" stroke="#ffffff" opacity="0.20" stroke-width="2"/>
+<path d="M187 241 L205 493" fill="none" stroke="#ffffff" opacity="0.10" stroke-width="3"/>
+<path d="M413 241 L395 493" fill="none" stroke="#000000" opacity="0.08" stroke-width="3"/>
+
+<path d="M190 491 Q300 500 410 491" fill="none" stroke="#000000" opacity="0.12" stroke-width="2"/></svg>
