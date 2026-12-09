@@ -99,28 +99,28 @@
 			<ul class="order-list">
 				{#each cart.items as item (cartKey(item))}
 					{@const line = lineFor(item)}
-					<li class="card" style="display: grid; gap: 1rem">
-						<div style="display: flex; gap: 1rem; align-items: flex-start">
+					<li class="card cart-item">
+						<div class="cart-item-row">
 							{#if item.imageUrl}
 								<img
 									src={item.imageUrl}
 									alt=""
 									width="96"
 									height="96"
-									style="width: 6rem; height: 6rem; object-fit: contain; background: var(--surface); border-radius: var(--radius-sm)"
+									class="cart-item-media"
 								/>
 							{:else}
 								<div
 									aria-hidden="true"
-									style="width: 6rem; height: 6rem; display: grid; place-items: center; background: var(--surface); border-radius: var(--radius-sm); font-size: 2rem; color: var(--subtle)"
+									class="cart-item-placeholder"
 								>
 									{item.productName.charAt(0)}
 								</div>
 							{/if}
-							<div style="flex: 1">
-								<h2 style="font-size: 1.1rem; margin: 0">{item.productName}</h2>
-								<p class="muted small" style="margin: 0.25rem 0 0.75rem">{item.variantName}</p>
-								<div style="display: flex; align-items: center; gap: 0.5rem">
+							<div class="cart-item-info">
+								<h2 class="cart-item-title">{item.productName}</h2>
+								<p class="muted small cart-item-variant">{item.variantName}</p>
+								<div class="cart-controls">
 									<button
 										class="btn btn-secondary btn-sm"
 										type="button"
@@ -130,7 +130,7 @@
 									>
 										−
 									</button>
-									<span aria-live="polite" style="min-width: 2ch; text-align: center">{item.quantity}</span>
+									<span class="cart-qty" aria-live="polite">{item.quantity}</span>
 									<button
 										class="btn btn-secondary btn-sm"
 										type="button"
@@ -145,8 +145,8 @@
 									</button>
 								</div>
 							</div>
-							<div style="text-align: right">
-								<p style="font-weight: 700; margin: 0">
+							<div class="cart-item-price">
+								<p class="cart-item-total">
 									{formatPrice(
 										line?.lineTotalMinor ?? item.unitPriceMinor * item.quantity,
 										item.currency
@@ -205,3 +205,97 @@
 		</div>
 	{/if}
 </main>
+
+<style>
+	.cart-item {
+		display: grid;
+		gap: 1rem;
+	}
+
+	.cart-item-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 1rem;
+	}
+
+	.cart-item-media,
+	.cart-item-placeholder {
+		flex: 0 0 auto;
+		width: 6rem;
+		height: 6rem;
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+	}
+
+	.cart-item-media {
+		object-fit: contain;
+	}
+
+	.cart-item-placeholder {
+		display: grid;
+		place-items: center;
+		font-size: 2rem;
+		color: var(--subtle);
+	}
+
+	.cart-item-info {
+		flex: 1 1 12rem;
+		min-width: 0;
+	}
+
+	.cart-item-title {
+		margin: 0;
+		font-size: 1.1rem;
+	}
+
+	.cart-item-variant {
+		margin: 0.25rem 0 0.75rem;
+	}
+
+	.cart-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.cart-qty {
+		min-width: 2ch;
+		text-align: center;
+	}
+
+	.cart-item-price {
+		margin-left: auto;
+		text-align: right;
+	}
+
+	.cart-item-total {
+		margin: 0;
+		font-weight: 700;
+	}
+
+	@media (max-width: 640px) {
+		.cart-item-row {
+			display: grid;
+			grid-template-columns: 6rem minmax(0, 1fr);
+			gap: 0.75rem 1rem;
+			align-items: start;
+		}
+
+		.cart-item-media,
+		.cart-item-placeholder {
+			grid-row: 1 / span 2;
+		}
+
+		.cart-item-info,
+		.cart-item-price {
+			grid-column: 2;
+		}
+
+		.cart-item-price {
+			margin-left: 0;
+			text-align: left;
+		}
+	}
+</style>
