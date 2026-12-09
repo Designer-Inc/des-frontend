@@ -21,6 +21,12 @@
 	}
 </script>
 
+<svelte:head>
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+	<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</svelte:head>
+
 <div class="site-shell">
 	<a class="skip-link" href="#main">Перейти до вмісту</a>
 
