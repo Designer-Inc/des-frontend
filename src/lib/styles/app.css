@@ -283,6 +283,7 @@ h2 {
 }
 
 .footer-brand p {
+	margin: 0.75rem 0 0;
 	color: var(--muted);
 	font-size: 0.9rem;
 	max-width: 20rem;

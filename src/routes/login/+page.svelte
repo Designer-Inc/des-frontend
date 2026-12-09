@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ApiError } from '#lib/api';
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import { login } from '#lib/session.svelte';
 
 	let email = $state('');
@@ -49,16 +50,12 @@
 				<input type="email" name="email" autocomplete="email" required bind:value={email} />
 			</label>
 
-			<label class="field">
-				Пароль
-				<input
-					type="password"
-					name="password"
-					autocomplete="current-password"
-					required
-					bind:value={password}
-				/>
-			</label>
+			<PasswordInput
+				label="Пароль"
+				name="password"
+				autocomplete="current-password"
+				bind:value={password}
+			/>
 
 			{#if error}
 				<p class="notice notice-error" role="alert">
