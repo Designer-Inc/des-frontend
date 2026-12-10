@@ -1242,3 +1242,167 @@ tr:last-child td {
 		animation: none !important;
 	}
 }
+
+/* ---------------------------------------------------------------------------
+   Панелі персоналу: модерація, адмінка.
+   --------------------------------------------------------------------------- */
+
+.staff-content {
+	min-width: 0;
+}
+
+.admin-nav-other {
+	margin-top: 0.5rem;
+	border-top: 1px solid var(--divider);
+	border-radius: 0 !important;
+	padding-top: 0.85rem !important;
+	color: var(--subtle) !important;
+}
+
+.page-head-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+}
+
+.tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-bottom: 1.25rem;
+}
+
+.reason-form {
+	display: grid;
+	gap: 0.5rem;
+	margin-top: 0.75rem;
+}
+
+.reason-form textarea {
+	resize: vertical;
+}
+
+.queue-list {
+	display: grid;
+	gap: 1rem;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.queue-card {
+	display: grid;
+	grid-template-columns: 9rem minmax(0, 1fr);
+	gap: 1.25rem;
+	background: var(--card);
+	border: 1px solid var(--divider);
+	border-radius: var(--radius-lg);
+	padding: 1.1rem;
+}
+
+.queue-card-media {
+	aspect-ratio: 1;
+	border-radius: var(--radius-md);
+	background: var(--surface);
+	border: 1px solid var(--divider);
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	color: var(--subtle);
+	font-size: 0.8rem;
+	text-align: center;
+}
+
+.queue-card-media img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.queue-card h2,
+.queue-card h3 {
+	margin: 0 0 0.25rem;
+	font-size: 1.1rem;
+}
+
+.queue-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 1rem;
+	margin: 0 0 0.75rem;
+	padding: 0;
+	list-style: none;
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.queue-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.75rem;
+}
+
+.dpi-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0 0 0.5rem;
+	padding: 0;
+	list-style: none;
+}
+
+.stat-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+
+.stat {
+	background: var(--card);
+	border: 1px solid var(--divider);
+	border-radius: var(--radius-md);
+	padding: 1rem 1.15rem;
+}
+
+.stat-label {
+	display: block;
+	color: var(--muted);
+	font-size: 0.8rem;
+}
+
+.stat-value {
+	display: block;
+	margin-top: 0.15rem;
+	font-size: 1.7rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.stat-warn .stat-value {
+	color: #f0d9a6;
+}
+
+.stat-bad .stat-value {
+	color: var(--error);
+}
+
+.ok-text {
+	color: var(--success);
+}
+
+@media (max-width: 640px) {
+	.queue-card {
+		grid-template-columns: 1fr;
+	}
+
+	.queue-card-media {
+		max-width: 12rem;
+	}
+}
+
+.queue-card-wide {
+	grid-template-columns: minmax(0, 1fr);
+}
