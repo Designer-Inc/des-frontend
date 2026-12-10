@@ -1,4 +1,13 @@
-import { cartCount, cartKey, CART_STORAGE_KEY, normalizeQuantity, parseCart, type CartItem } from './cart';
+import {
+	cartCount,
+	cartKey,
+	CART_STORAGE_KEY,
+	normalizeQuantity,
+	parseCart,
+	withPersonalization,
+	type CartItem,
+	type ItemPersonalization
+} from './cart';
 
 let items = $state<CartItem[]>([]);
 let hydrated = $state(false);
@@ -31,7 +40,9 @@ export const cart = {
 		const key = cartKey(item);
 		const existing = items.find((entry) => cartKey(entry) === key);
 		if (existing) {
-			existing.quantity = normalizeQuantity(existing.quantity + item.quantity);
+			if (!existing.personalization) {
+				existing.quantity = normalizeQuantity(existing.quantity + item.quantity);
+			}
 		} else {
 			items = [...items, { ...item, quantity: normalizeQuantity(item.quantity) }];
 		}
@@ -40,7 +51,17 @@ export const cart = {
 
 	setQuantity(key: string, quantity: number): void {
 		const next = normalizeQuantity(quantity);
-		items = items.map((item) => (cartKey(item) === key ? { ...item, quantity: next } : item));
+		items = items.map((item) =>
+			cartKey(item) === key && !item.personalization ? { ...item, quantity: next } : item
+		);
+		persist();
+	},
+
+	/** Прикріплює список імен: кількість товару має дорівнювати кількості імен (вимога бекенду). */
+	setPersonalization(key: string, value: ItemPersonalization | null): void {
+		items = items.map((item) =>
+			cartKey(item) === key ? withPersonalization(item, value) : item
+		);
 		persist();
 	},
 

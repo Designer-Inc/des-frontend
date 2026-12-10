@@ -348,6 +348,8 @@
 			textAlign: 'center',
 			splitByGrapheme: true
 		});
+		// Стабільний id потрібен для персоналізації списком імен: бекенд шукає textbox за ним.
+		(textbox as unknown as { id: string }).id = `txt-${crypto.randomUUID().slice(0, 8)}`;
 		canvas.add(textbox);
 		canvas.setActiveObject(textbox);
 		canvas.requestRenderAll();
@@ -356,7 +358,7 @@
 
 	function canvasPayload() {
 		if (!canvas || !area) return null;
-		const json = canvas.toJSON() as { objects?: Array<Record<string, unknown>> };
+		const json = canvas.toObject(['id']) as { objects?: Array<Record<string, unknown>> };
 		const objects = (json.objects ?? []).map((object, index) => ({
 			...object,
 			zIndex: index

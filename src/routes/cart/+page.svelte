@@ -2,8 +2,9 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
 	import { formatPrice } from '#lib/catalog';
-	import { BLOCKING_WARNINGS, cartKey, normalizeQuantity, type CartQuote } from '#lib/cart';
+	import { BLOCKING_WARNINGS, cartItemPayload, cartKey, cartSignature, normalizeQuantity, type CartQuote } from '#lib/cart';
 	import { cart } from '#lib/cart.svelte';
+	import PersonalizationPanel from '#lib/components/PersonalizationPanel.svelte';
 
 	let quote = $state<CartQuote | null>(null);
 	let loading = $state(false);
@@ -29,13 +30,7 @@
 			const result = await api<CartQuote>('/cart/quote', {
 				method: 'POST',
 				body: JSON.stringify({
-					items: cart.items.map((item) => ({
-						productId: item.productId,
-						variantId: item.variantId,
-						designId: item.designId ?? undefined,
-						quantity: item.quantity,
-						isSample: item.isSample ?? false
-					}))
+					items: cart.items.map(cartItemPayload)
 				})
 			});
 			if (token === requestToken) quote = result;
@@ -50,7 +45,7 @@
 	}
 
 	$effect(() => {
-		const next = `${cart.hydrated}:${cart.items.map((item) => `${cartKey(item)}=${item.quantity}`).join('|')}`;
+		const next = `${cart.hydrated}:${cartSignature(cart.items)}`;
 		if (!cart.hydrated) return;
 		if (next !== signature) {
 			signature = next;
@@ -125,7 +120,8 @@
 										class="btn btn-secondary btn-sm"
 										type="button"
 										aria-label="Зменшити кількість"
-										disabled={item.quantity <= 1}
+										disabled={item.quantity <= 1 || Boolean(item.personalization)}
+										title={item.personalization ? 'Кількість дорівнює кількості імен' : undefined}
 										onclick={() => cart.setQuantity(cartKey(item), item.quantity - 1)}
 									>
 										−
@@ -135,6 +131,8 @@
 										class="btn btn-secondary btn-sm"
 										type="button"
 										aria-label="Збільшити кількість"
+										disabled={Boolean(item.personalization)}
+										title={item.personalization ? 'Кількість дорівнює кількості імен' : undefined}
 										onclick={() =>
 											cart.setQuantity(cartKey(item), normalizeQuantity(item.quantity + 1))}
 									>
@@ -157,6 +155,7 @@
 								{/if}
 							</div>
 						</div>
+						<PersonalizationPanel {item} />
 					</li>
 				{/each}
 			</ul>
