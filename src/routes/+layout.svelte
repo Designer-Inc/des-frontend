@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import { onNavigate } from '$app/navigation';
+	import { navigating, page } from '$app/state';
 	import { onMount } from 'svelte';
+	import IntroSplash from '#lib/components/IntroSplash.svelte';
 	import type { LayoutProps } from './$types';
 	import { cart } from '#lib/cart.svelte';
 	import { logout, restoreSession, session } from '#lib/session.svelte';
@@ -10,6 +12,20 @@
 
 	const current = $derived(page.url.pathname);
 	const isAdmin = $derived(session.has('admin:orders'));
+
+	// Плавний перехід між сторінками через View Transitions API (рекомендований у SvelteKit спосіб).
+	// Без підтримки браузера або при prefers-reduced-motion навігація лишається миттєвою.
+	onNavigate((navigation) => {
+		if (!document.startViewTransition) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		return new Promise((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+		});
+	});
 
 	onMount(() => {
 		cart.hydrate();
@@ -27,6 +43,10 @@
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 </svelte:head>
 
+<IntroSplash />
+
+<div class="nav-progress" class:nav-progress-active={navigating.to !== null} aria-hidden="true"></div>
+
 <div class="site-shell">
 	<a class="skip-link" href="#main">Перейти до вмісту</a>
 
@@ -40,7 +60,7 @@
 		<nav class="site-nav" aria-label="Основна навігація">
 			<a href="/catalog" aria-current={isActive('/catalog') ? 'page' : undefined}>Каталог</a>
 			<a href="/cart" aria-current={isActive('/cart') ? 'page' : undefined}>
-				Кошик{cart.count > 0 ? ` (${cart.count})` : ''}
+				Кошик{#if cart.count > 0}&nbsp;({#key cart.count}<span class="cart-count">{cart.count}</span>{/key}){/if}
 			</a>
 			{#if session.user}
 				<a href="/account/orders" aria-current={isActive('/account/orders') ? 'page' : undefined}>

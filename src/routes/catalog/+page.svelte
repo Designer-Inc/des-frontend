@@ -104,8 +104,8 @@
 				</div>
 			{:else}
 				<ul class="product-grid">
-					{#each data.products.items as product (product.id)}
-						<li>
+					{#each data.products.items as product, index (product.id)}
+						<li class="reveal" style:--i={index}>
 							<a class="product-card" href={`/product/${product.id}`}>
 								<div class="product-card-media">
 									<img
