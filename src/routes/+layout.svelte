@@ -143,6 +143,15 @@
 			</ul>
 		</div>
 		<div class="footer-column">
+			<h2>Документи</h2>
+			<ul>
+				<li><a href="/legal/terms">Умови</a></li>
+				<li><a href="/legal/privacy">Конфіденційність</a></li>
+				<li><a href="/legal/moderation">Модерація</a></li>
+				<li><a href="/legal/cookies">Cookie</a></li>
+			</ul>
+		</div>
+		<div class="footer-column">
 			<h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Контакти</h2>
 			<ul>
 				<li><a href="mailto:hello@dyzainer.ua">hello@dyzainer.ua</a></li>
