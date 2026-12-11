@@ -4,6 +4,7 @@
 	import { api, ApiError } from '#lib/api';
 	import type { User } from '#lib/auth';
 	import { restoreSession, session, updateSessionUser } from '#lib/session.svelte';
+	import { uploadFile } from '#lib/upload';
 
 	let ready = $state(false);
 	let fullName = $state('');
@@ -13,6 +14,9 @@
 	let error = $state<string | null>(null);
 	let requestId = $state<string | null>(null);
 	let saved = $state(false);
+	let avatarUrl = $state<string | null>(null);
+	let uploading = $state(false);
+	let deleting = $state(false);
 
 	onMount(() => {
 		void (async () => {
@@ -24,6 +28,7 @@
 			fullName = session.user.fullName;
 			phone = session.user.phone ?? '';
 			locale = session.user.locale;
+			avatarUrl = session.user.avatarUrl;
 			ready = true;
 		})();
 	});
@@ -57,6 +62,62 @@
 			saving = false;
 		}
 	}
+
+	async function uploadAvatar(event: Event): Promise<void> {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		uploading = true;
+		error = null;
+		try {
+			const uploaded = await uploadFile(file, 'avatar');
+			const user = await api<User>('/users/me', {
+				method: 'PATCH',
+				body: JSON.stringify({ avatarFileId: uploaded.id })
+			});
+			updateSessionUser(user);
+			avatarUrl = user.avatarUrl;
+		} catch (cause) {
+			error = cause instanceof ApiError ? cause.message : 'Не вдалося завантажити аватар';
+		} finally {
+			uploading = false;
+		}
+	}
+
+	async function removeAvatar(): Promise<void> {
+		uploading = true;
+		error = null;
+		try {
+			const user = await api<User>('/users/me', {
+				method: 'PATCH',
+				body: JSON.stringify({ avatarFileId: null })
+			});
+			updateSessionUser(user);
+			avatarUrl = null;
+		} catch (cause) {
+			error = cause instanceof ApiError ? cause.message : 'Не вдалося прибрати аватар';
+		} finally {
+			uploading = false;
+		}
+	}
+
+	async function deleteAccount(): Promise<void> {
+		if (!confirm('Видалити акаунт? Замовлення залишаться для бухгалтерії, профіль буде знеособлено.')) {
+			return;
+		}
+		deleting = true;
+		error = null;
+		try {
+			await api<void>('/users/me', { method: 'DELETE' });
+			updateSessionUser(null);
+			await goto('/');
+		} catch (cause) {
+			error = cause instanceof ApiError ? cause.message : 'Не вдалося видалити акаунт';
+		} finally {
+			deleting = false;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -79,6 +140,32 @@
 		<div class="two-column">
 			<form class="card" onsubmit={submit} novalidate style="display: grid; gap: 1rem">
 				<h2 style="margin: 0">Особисті дані</h2>
+				<div class="avatar-row">
+					{#if avatarUrl}
+						<img class="avatar" src={avatarUrl} alt="Аватар" />
+					{:else}
+						<span class="avatar avatar-empty" aria-hidden="true">
+							{session.user.fullName.slice(0, 1).toUpperCase()}
+						</span>
+					{/if}
+					<div class="avatar-actions">
+						<label class="btn btn-secondary btn-sm">
+							{uploading ? 'Завантажуємо…' : 'Змінити аватар'}
+							<input
+								type="file"
+								accept="image/png,image/jpeg,image/webp"
+								hidden
+								disabled={uploading}
+								onchange={(event) => void uploadAvatar(event)}
+							/>
+						</label>
+						{#if avatarUrl}
+							<button class="btn btn-ghost btn-sm" type="button" disabled={uploading} onclick={() => void removeAvatar()}>
+								Прибрати
+							</button>
+						{/if}
+					</div>
+				</div>
 				<label class="field">
 					Ім’я та прізвище
 					<input bind:value={fullName} autocomplete="name" minlength="2" maxlength="120" required />
@@ -122,9 +209,42 @@
 					<a class="btn btn-secondary" href="/cart">Кошик</a>
 				</div>
 				<p class="small muted" style="margin-top: 1rem">
-					Дані картки не зберігаються. Для видалення акаунта зверніться до підтримки.
+					Дані картки не зберігаються.
 				</p>
+				<button class="btn btn-danger btn-sm" type="button" disabled={deleting} onclick={() => void deleteAccount()}>
+					{deleting ? 'Видаляємо…' : 'Видалити акаунт'}
+				</button>
 			</aside>
 		</div>
 	{/if}
 </main>
+
+<style>
+	.avatar-row {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.avatar {
+		width: 4rem;
+		height: 4rem;
+		border-radius: 50%;
+		object-fit: cover;
+		background: var(--surface);
+		border: 1px solid var(--divider);
+	}
+
+	.avatar-empty {
+		display: grid;
+		place-items: center;
+		font-size: 1.5rem;
+		font-weight: 700;
+	}
+
+	.avatar-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+</style>

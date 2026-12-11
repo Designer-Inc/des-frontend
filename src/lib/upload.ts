@@ -7,7 +7,8 @@ export type UploadKind =
 	| 'personalization_list'
 	| 'print_file'
 	| 'product_image'
-	| 'preview';
+	| 'preview'
+	| 'avatar';
 
 export interface UploadedFile {
 	id: string;
