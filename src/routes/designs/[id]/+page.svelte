@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
@@ -37,6 +38,12 @@
 	let design = $state<DesignDetail | null>(null);
 	let error = $state<string | null>(null);
 	let loading = $state(true);
+	let forking = $state(false);
+	let reporting = $state(false);
+	let reportOpen = $state(false);
+	let reportReason = $state('copyright');
+	let reportDetails = $state('');
+	let notice = $state<string | null>(null);
 
 	const art = $derived(
 		design?.baseProduct ? productArt(design.baseProduct) : '/mockups/tshirt.png'
@@ -47,6 +54,58 @@
 			design.author.id === session.user.id &&
 			['draft', 'rejected'].includes(design.status)
 	);
+	const isOwner = $derived(!!design && design.author.id === session.user?.id);
+	const canFork = $derived(!!design && design.status === 'published' && !isOwner);
+	const canReport = $derived(!!design && design.status === 'published' && !isOwner);
+
+	function requireLogin(): boolean {
+		if (session.user) return true;
+		void goto(`/login?next=${encodeURIComponent(page.url.pathname)}`);
+		return false;
+	}
+
+	async function fork(): Promise<void> {
+		if (!design || !requireLogin()) return;
+		forking = true;
+		notice = null;
+		try {
+			const copy = await api<DesignDetail>(`/designs/${encodeURIComponent(design.id)}/fork`, {
+				method: 'POST'
+			});
+			if (copy.baseProduct) {
+				await goto(`/editor/${copy.baseProduct.id}?design=${copy.id}`);
+			} else {
+				await goto(`/designs/${copy.id}`);
+			}
+		} catch (cause) {
+			error = cause instanceof ApiError ? cause.message : 'Не вдалося взяти дизайн за основу';
+		} finally {
+			forking = false;
+		}
+	}
+
+	async function report(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (!design || !requireLogin()) return;
+		reporting = true;
+		notice = null;
+		try {
+			await api(`/designs/${encodeURIComponent(design.id)}/reports`, {
+				method: 'POST',
+				body: JSON.stringify({
+					reason: reportReason,
+					details: reportDetails.trim() || undefined
+				})
+			});
+			reportOpen = false;
+			reportDetails = '';
+			notice = 'Скаргу надіслано модератору';
+		} catch (cause) {
+			error = cause instanceof ApiError ? cause.message : 'Не вдалося надіслати скаргу';
+		} finally {
+			reporting = false;
+		}
+	}
 
 	onMount(() => {
 		void (async () => {
@@ -123,11 +182,25 @@
 					</ul>
 				{/if}
 
+				{#if notice}
+					<p class="notice" role="status">{notice}</p>
+				{/if}
+
 				<div class="design-actions">
 					{#if editable && design.baseProduct}
 						<a class="btn" href={`/editor/${design.baseProduct.id}?design=${design.id}`}>
 							Редагувати
 						</a>
+					{/if}
+					{#if canFork}
+						<button class="btn" type="button" disabled={forking} onclick={() => void fork()}>
+							{forking ? 'Створюємо копію…' : 'Взяти за основу'}
+						</button>
+					{/if}
+					{#if canReport}
+						<button class="btn btn-secondary" type="button" onclick={() => (reportOpen = !reportOpen)}>
+							Поскаржитися
+						</button>
 					{/if}
 					{#if design.baseProduct}
 						<a class="btn btn-secondary" href={productPath(design.baseProduct)}>
@@ -135,6 +208,28 @@
 						</a>
 					{/if}
 				</div>
+
+				{#if reportOpen && canReport}
+					<form class="card-flat report-form" onsubmit={report}>
+						<label class="field">
+							Причина
+							<select bind:value={reportReason}>
+								<option value="copyright">Порушення авторських прав</option>
+								<option value="offensive">Образливий вміст</option>
+								<option value="illegal">Незаконний вміст</option>
+								<option value="spam">Спам</option>
+								<option value="other">Інше</option>
+							</select>
+						</label>
+						<label class="field">
+							Деталі
+							<textarea bind:value={reportDetails} maxlength="1000" rows="3"></textarea>
+						</label>
+						<button class="btn btn-danger" type="submit" disabled={reporting}>
+							{reporting ? 'Надсилаємо…' : 'Надіслати скаргу'}
+						</button>
+					</form>
+				{/if}
 			</div>
 		</div>
 	{/if}
@@ -172,5 +267,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
+	}
+
+	.report-form {
+		display: grid;
+		gap: 0.75rem;
 	}
 </style>
