@@ -420,7 +420,7 @@
 		}
 	}
 
-	async function saveAndAdd() {
+	async function saveAndAdd(sample = false) {
 		const id = await saveDesign();
 		if (!id || !data.variant) return;
 		cart.add({
@@ -428,6 +428,7 @@
 			variantId: data.variant.id,
 			designId: id,
 			quantity: 1,
+			isSample: sample,
 			productName: product.name,
 			variantName: `${data.variant.colorName} / ${data.variant.size}`,
 			unitPriceMinor: product.basePriceMinor + data.variant.priceDeltaMinor,
@@ -511,6 +512,9 @@
 				</button>
 				<button type="button" onclick={() => void saveAndAdd()} disabled={!ready || saving || !data.variant}>
 					Додати в кошик
+				</button>
+				<button class="secondary" type="button" onclick={() => void saveAndAdd(true)} disabled={!ready || saving || !data.variant}>
+					Замовити зразок
 				</button>
 				{#if savedMessage}<p class="message" role="status">{savedMessage}</p>{/if}
 				{#if designId}<p class="hint">Чернетка збережена · можна оформити замовлення</p>{/if}
