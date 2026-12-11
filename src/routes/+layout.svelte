@@ -5,6 +5,7 @@
 	import IntroSplash from '#lib/components/IntroSplash.svelte';
 	import type { LayoutProps } from './$types';
 	import { cart } from '#lib/cart.svelte';
+	import { jsonLdScript, siteJsonLd } from '#lib/seo';
 	import { logout, restoreSession, session } from '#lib/session.svelte';
 	import '#lib/styles/app.css';
 
@@ -13,6 +14,7 @@
 	const current = $derived(page.url.pathname);
 	const isAdmin = $derived(session.has('admin:orders'));
 	const isModerator = $derived(session.has('moderation:review'));
+	const siteSchema = $derived(jsonLdScript(siteJsonLd(page.url.origin)));
 
 	// Плавний перехід між сторінками через View Transitions API (рекомендований у SvelteKit спосіб).
 	// Без підтримки браузера або при prefers-reduced-motion навігація лишається миттєвою.
@@ -42,6 +44,7 @@
 	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 	<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	{@html siteSchema}
 </svelte:head>
 
 <IntroSplash />
@@ -67,7 +70,6 @@
 				<a href="/account/orders" aria-current={isActive('/account/orders') ? 'page' : undefined}>
 					Замовлення
 				</a>
-				<a href="/account" aria-current={current === '/account' ? 'page' : undefined}>Профіль</a>
 			{/if}
 			{#if isModerator}
 				<a href="/moderation/designs" aria-current={isActive('/moderation') ? 'page' : undefined}>Модерація</a>
@@ -90,7 +92,17 @@
 
 		<div class="header-actions">
 			{#if session.user}
-				<span class="header-user">{session.user.fullName}</span>
+				<a
+					class="header-user"
+					href="/account"
+					aria-current={current === '/account' ? 'page' : undefined}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<circle cx="12" cy="8" r="3.5" />
+						<path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+					</svg>
+					<span>{session.user.fullName}</span>
+				</a>
 				<button class="btn btn-ghost btn-sm" type="button" onclick={() => void logout()}>
 					Вийти
 				</button>

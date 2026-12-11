@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
+	import { productPath } from '#lib/catalog';
 	import DesignPreview from '#lib/components/DesignPreview.svelte';
 	import type { DesignCanvas } from '#lib/design-preview';
 	import { formatDate } from '#lib/orders';
@@ -129,7 +130,7 @@
 						</a>
 					{/if}
 					{#if design.baseProduct}
-						<a class="btn btn-secondary" href={`/product/${design.baseProduct.id}`}>
+						<a class="btn btn-secondary" href={productPath(design.baseProduct)}>
 							До товару
 						</a>
 					{/if}

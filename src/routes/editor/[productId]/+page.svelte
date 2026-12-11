@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
+	import { productPath } from '#lib/catalog';
 	import { cart } from '#lib/cart.svelte';
 	import DesignPreview from '#lib/components/DesignPreview.svelte';
 	import {
@@ -473,7 +474,7 @@
 </svelte:head>
 
 <main id="main" class="page">
-	<a class="btn btn-ghost btn-sm" href="/product/{product.id}">← {product.name}</a>
+	<a class="btn btn-ghost btn-sm" href={productPath(product)}>← {product.name}</a>
 	<h1>Конструктор</h1>
 	{#if data.variant}
 		<p class="variant">{data.variant.colorName}, {data.variant.size}</p>
