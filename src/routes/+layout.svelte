@@ -63,6 +63,7 @@
 
 		<nav class="site-nav" aria-label="Основна навігація">
 			<a href="/catalog" aria-current={isActive('/catalog') ? 'page' : undefined}>Каталог</a>
+			<a href="/designs" aria-current={isActive('/designs') ? 'page' : undefined}>Дизайни</a>
 			<a href="/cart" aria-current={isActive('/cart') ? 'page' : undefined}>
 				Кошик{#if cart.count > 0}&nbsp;({#key cart.count}<span class="cart-count">{cart.count}</span>{/key}){/if}
 			</a>
