@@ -57,6 +57,10 @@
 				bind:value={password}
 			/>
 
+			<p class="small" style="margin: -0.5rem 0 0; text-align: right">
+				<a href="/forgot-password">Забули пароль?</a>
+			</p>
+
 			{#if error}
 				<p class="notice notice-error" role="alert">
 					{error}
