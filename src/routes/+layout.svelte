@@ -80,7 +80,7 @@
 			{/if}
 		</nav>
 
-		<form class="header-search" action="/catalog" method="get" role="search">
+		<form class="header-search" action="/search" method="get" role="search">
 			<label class="visually-hidden" for="header-search-input">Пошук товарів</label>
 			<input
 				id="header-search-input"
