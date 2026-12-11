@@ -50,6 +50,19 @@ export async function login(email: string, password: string): Promise<AuthRespon
 	return result;
 }
 
+export async function loginWithGoogle(idToken: string): Promise<AuthResponse> {
+	const result = await api<AuthResponse>("/auth/oauth/google", {
+		method: "POST",
+		body: JSON.stringify({ idToken })
+	});
+
+	setAccessToken(result.accessToken);
+	user = result.user;
+	restored = true;
+
+	return result;
+}
+
 export async function register(input: RegisterInput): Promise<RegisterResponse> {
 	const result = await api<RegisterResponse>("/auth/register", {
 		method: "POST",
