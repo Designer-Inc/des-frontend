@@ -204,6 +204,7 @@
 					<a class="btn btn-secondary" href="/account/designs">Мої дизайни</a>
 					<a class="btn btn-secondary" href="/account/author">Кабінет автора</a>
 					<a class="btn btn-secondary" href="/account/company">Реквізити компанії</a>
+					<a class="btn btn-secondary" href="/account/brand">Бібліотека бренду</a>
 					<a class="btn btn-secondary" href="/account/notifications">Сповіщення</a>
 					<a class="btn btn-secondary" href="/cart">Кошик</a>
 				</div>
