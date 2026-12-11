@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-11
+
+### Added
+
+- Public design catalog, product design strip and combined search.
+- Author publish flow with metadata, rights confirmation, versions, fork and reports.
+- Password reset, optional Google sign-in, avatar upload and account deletion.
+- B2B brand library and sample orders.
+- Editor undo/redo, autosave, text styling, layers and the 20-object guard.
+- Legal pages: terms, privacy, moderation and cookies.
+- Product cache headers and ETag-aware API reads.
+
+### Fixed
+
+- Artwork size hint now matches the 20 MB contract limit.
+- Design detail is reachable from the public catalog, not only from the cabinet.
+
 ## [0.9.0] - 2026-12-10
 
 Release candidate for the IXMD MVP. Staging only.
