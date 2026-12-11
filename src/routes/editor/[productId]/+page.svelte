@@ -78,6 +78,20 @@
 		data.variant ? variantArt(product, data.variant.colorName) : productArt(product)
 	);
 	let quality = $state<{ dpi: number; level: DpiLevel } | null>(null);
+	let history = $state<string[]>([]);
+	let historyIndex = $state(-1);
+	let restoringHistory = false;
+	let dirty = $state(false);
+	let layers = $state<Array<{ index: number; label: string }>>([]);
+	let selectedKind = $state<'textbox' | null>(null);
+	let textFont = $state('Inter');
+	let textColor = $state('#f2f2f2');
+	let textSize = $state(48);
+	let textAlign = $state<'left' | 'center' | 'right'>('center');
+	let textBold = $state(false);
+	let textItalic = $state(false);
+	let snapshotTimer: ReturnType<typeof setTimeout> | undefined;
+	let autosaveTimer: ReturnType<typeof setInterval> | undefined;
 
 	function measureSelected(): { dpi: number; level: DpiLevel } | null {
 		if (!canvas || !fabric || !area) return null;
@@ -94,6 +108,102 @@
 
 	function updateQuality(): void {
 		quality = measureSelected();
+	}
+
+	function refreshLayers(): void {
+		if (!canvas) return;
+		layers = canvas.getObjects().map((object, index) => {
+			const text = (object as unknown as { text?: string }).text;
+			const label = text ? `Текст: ${text.slice(0, 24)}` : object.type === 'image' ? 'Зображення' : 'Фігура';
+			return { index, label };
+		});
+	}
+
+	function syncTextStyle(): void {
+		if (!canvas || !fabric) return;
+		const active = canvas.getActiveObject();
+		if (!(active instanceof fabric.Textbox)) {
+			selectedKind = null;
+			return;
+		}
+		selectedKind = 'textbox';
+		textFont = String((active as unknown as { fontFamily?: string }).fontFamily ?? 'Inter');
+		textColor = String((active as unknown as { fill?: string }).fill ?? '#f2f2f2');
+		textSize = Number((active as unknown as { fontSize?: number }).fontSize ?? 48);
+		textAlign = (active as unknown as { textAlign?: 'left' | 'center' | 'right' }).textAlign ?? 'center';
+		textBold = (active as unknown as { fontWeight?: string }).fontWeight === 'bold';
+		textItalic = (active as unknown as { fontStyle?: string }).fontStyle === 'italic';
+	}
+
+	function capture(): void {
+		if (!canvas || restoringHistory) return;
+		const json = JSON.stringify(canvas.toObject(['id']));
+		if (historyIndex >= 0 && history[historyIndex] === json) return;
+		history = [...history.slice(0, historyIndex + 1), json].slice(-50);
+		historyIndex = history.length - 1;
+		dirty = true;
+		refreshLayers();
+	}
+
+	function scheduleCapture(): void {
+		clearTimeout(snapshotTimer);
+		snapshotTimer = setTimeout(capture, 250);
+	}
+
+	async function restoreHistory(index: number): Promise<void> {
+		if (!canvas || index < 0 || index >= history.length) return;
+		restoringHistory = true;
+		try {
+			await canvas.loadFromJSON(JSON.parse(history[index]));
+			canvas.backgroundColor = data.variant?.colorHex ?? '#ffffff';
+			canvas.requestRenderAll();
+			historyIndex = index;
+			refreshLayers();
+			updateQuality();
+			syncTextStyle();
+		} finally {
+			restoringHistory = false;
+		}
+	}
+
+	function undo(): void {
+		if (historyIndex > 0) void restoreHistory(historyIndex - 1);
+	}
+
+	function redo(): void {
+		if (historyIndex < history.length - 1) void restoreHistory(historyIndex + 1);
+	}
+
+	function applyText(patch: Record<string, unknown>): void {
+		if (!canvas || !fabric) return;
+		const active = canvas.getActiveObject();
+		if (!(active instanceof fabric.Textbox)) return;
+		active.set(patch);
+		canvas.requestRenderAll();
+		syncTextStyle();
+		capture();
+	}
+
+	function moveLayer(index: number, direction: -1 | 1): void {
+		if (!canvas) return;
+		const object = canvas.getObjects()[index];
+		if (!object) return;
+		const target = index + direction;
+		if (target < 0 || target >= canvas.getObjects().length) return;
+		canvas.moveObjectTo(object, target);
+		canvas.requestRenderAll();
+		capture();
+	}
+
+	function selectLayer(index: number): void {
+		if (!canvas) return;
+		const object = canvas.getObjects()[index];
+		if (!object) return;
+		canvas.setActiveObject(object);
+		canvas.requestRenderAll();
+		refreshLayers();
+		updateQuality();
+		syncTextStyle();
 	}
 
 	onMount(() => {
@@ -160,6 +270,8 @@
 				const active = canvas?.getActiveObject();
 				hasSelection = !!active;
 				updateQuality();
+				syncTextStyle();
+				refreshLayers();
 				if (!active) {
 					selectionMm = null;
 					return;
@@ -186,7 +298,9 @@
 			canvas.on('object:added', ({ target }) => {
 				remember(target);
 				isEmpty = false;
+				scheduleCapture();
 			});
+			canvas.on('object:removed', scheduleCapture);
 
 			// Moving: slide along the edge instead of leaving the area.
 			// Fabric does not refresh coords mid-transform, so setCoords() before measuring.
@@ -215,7 +329,11 @@
 			};
 			canvas.on('object:scaling', keepInside);
 			canvas.on('object:rotating', keepInside);
-			canvas.on('object:modified', updateSelection);
+			canvas.on('object:modified', () => {
+				updateSelection();
+				scheduleCapture();
+			});
+			canvas.on('text:changed', scheduleCapture);
 
 			// Scale the view to the available space; object coordinates stay in canvas px.
 			const fit = () => {
@@ -229,7 +347,9 @@
 			fit();
 
 			if (opened?.canvas) {
+				restoringHistory = true;
 				await canvas.loadFromJSON(normalizeCanvas(opened.canvas));
+				restoringHistory = false;
 				if (disposed) return;
 				canvas.backgroundColor = data.variant?.colorHex ?? '#ffffff';
 				canvas.requestRenderAll();
@@ -239,10 +359,17 @@
 
 			isEmpty = canvas.getObjects().length === 0;
 			ready = true;
+			refreshLayers();
+			capture();
+			autosaveTimer = setInterval(() => {
+				if (designId && dirty && !saving) void saveDesign();
+			}, 30_000);
 		})();
 
 		return () => {
 			disposed = true;
+			clearInterval(autosaveTimer);
+			clearTimeout(snapshotTimer);
 			observer?.disconnect();
 			canvas?.dispose();
 		};
@@ -250,6 +377,10 @@
 
 	async function addImage(file: File) {
 		if (!fabric || !canvas) return;
+		if (canvas.getObjects().length >= 20) {
+			message = 'На макеті вже 20 об’єктів, більше не можна';
+			return;
+		}
 
 		const check = checkArtwork(file);
 		if (!check.ok) {
@@ -335,6 +466,10 @@
 
 	function addText() {
 		if (!fabric || !canvas) return;
+		if (canvas.getObjects().length >= 20) {
+			message = 'На макеті вже 20 об’єктів, більше не можна';
+			return;
+		}
 		const width = canvas.getWidth() / canvas.getZoom();
 		const height = canvas.getHeight() / canvas.getZoom();
 		const textbox = new fabric.Textbox('Ваш текст', {
@@ -409,6 +544,7 @@
 				});
 				designId = design.id;
 			}
+			dirty = false;
 			savedMessage = 'Макет збережено';
 			return designId;
 		} catch (cause) {
@@ -496,10 +632,69 @@
 				<button type="button" onclick={() => fileInput?.click()} disabled={!ready || busy}>
 					{busy ? 'Завантаження…' : 'Завантажити зображення'}
 				</button>
-				<p class="hint">PNG, JPG або SVG, до 10 МБ</p>
+				<p class="hint">PNG, JPG або SVG, до 20 МБ</p>
 				<button type="button" class="secondary" onclick={addText} disabled={!ready || busy}>
 					Додати текст
 				</button>
+				<div class="tool-row">
+					<button type="button" class="secondary" onclick={undo} disabled={historyIndex <= 0}>
+						↶ Скасувати
+					</button>
+					<button type="button" class="secondary" onclick={redo} disabled={historyIndex >= history.length - 1}>
+						↷ Повторити
+					</button>
+				</div>
+				{#if selectedKind === 'textbox'}
+					<div class="text-panel">
+						<label class="field">
+							Шрифт
+							<select value={textFont} onchange={(event) => applyText({ fontFamily: event.currentTarget.value })}>
+								<option value="Inter">Inter</option>
+								<option value="Montserrat">Montserrat</option>
+								<option value="PT Serif">PT Serif</option>
+								<option value="Bitter">Bitter</option>
+								<option value="Caveat">Caveat</option>
+							</select>
+						</label>
+						<div class="tool-row">
+							<label class="field">
+								Колір
+								<input type="color" value={textColor} oninput={(event) => applyText({ fill: event.currentTarget.value })} />
+							</label>
+							<label class="field">
+								Розмір
+								<input
+									type="number"
+									min="8"
+									max="300"
+									value={textSize}
+									onchange={(event) => applyText({ fontSize: Number(event.currentTarget.value) })}
+								/>
+							</label>
+						</div>
+						<div class="tool-row">
+							<button type="button" class="secondary" onclick={() => applyText({ textAlign: 'left' })}>←</button>
+							<button type="button" class="secondary" onclick={() => applyText({ textAlign: 'center' })}>↔</button>
+							<button type="button" class="secondary" onclick={() => applyText({ textAlign: 'right' })}>→</button>
+							<button
+								type="button"
+								class="secondary"
+								aria-pressed={textBold}
+								onclick={() => applyText({ fontWeight: textBold ? 'normal' : 'bold' })}
+							>
+								<strong>Ж</strong>
+							</button>
+							<button
+								type="button"
+								class="secondary"
+								aria-pressed={textItalic}
+								onclick={() => applyText({ fontStyle: textItalic ? 'normal' : 'italic' })}
+							>
+								<em>К</em>
+							</button>
+						</div>
+					</div>
+				{/if}
 				<button type="button" class="secondary" onclick={removeSelected} disabled={!hasSelection}>
 					Видалити вибране
 				</button>
@@ -535,6 +730,34 @@
 						<dd>{selectionMm.width} × {selectionMm.height} мм</dd>
 					{/if}
 				</dl>
+				{#if layers.length > 0}
+					<div class="layers">
+						<h2>Шари</h2>
+						<ul>
+							{#each layers as layer (layer.index)}
+								<li>
+									<button type="button" class="layer-name" onclick={() => selectLayer(layer.index)}>
+										{layer.label}
+									</button>
+									<button
+										type="button"
+										class="secondary"
+										aria-label="Підняти шар"
+										disabled={layer.index === layers.length - 1}
+										onclick={() => moveLayer(layer.index, 1)}
+									>↑</button>
+									<button
+										type="button"
+										class="secondary"
+										aria-label="Опустити шар"
+										disabled={layer.index === 0}
+										onclick={() => moveLayer(layer.index, -1)}
+									>↓</button>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
 			</div>
 
 			<div
@@ -717,5 +940,54 @@
 	.preview-head h2 {
 		margin: 0;
 		font-size: 1.1rem;
+	}
+
+	.tool-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.text-panel {
+		display: grid;
+		gap: 0.5rem;
+		padding: 0.75rem;
+		border: 1px solid var(--divider);
+		border-radius: var(--radius-md);
+	}
+
+	.layers {
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	.layers h2 {
+		margin: 0;
+		font-size: 0.95rem;
+	}
+
+	.layers ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0.35rem;
+	}
+
+	.layers li {
+		display: flex;
+		gap: 0.35rem;
+		align-items: center;
+	}
+
+	.layer-name {
+		flex: 1;
+		text-align: left;
+		background: var(--surface);
+		border: 1px solid var(--divider);
+		border-radius: var(--radius-sm);
+		padding: 0.35rem 0.5rem;
+		color: inherit;
+		font: inherit;
 	}
 </style>
