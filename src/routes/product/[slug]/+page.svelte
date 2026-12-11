@@ -109,6 +109,22 @@
 		});
 		added = true;
 	}
+
+	function addSample(): void {
+		if (!selected) return;
+		cart.add({
+			productId: product.id,
+			variantId: selected.id,
+			quantity: 1,
+			isSample: true,
+			productName: product.name,
+			variantName: `${selected.colorName} / ${selected.size} · зразок`,
+			unitPriceMinor: priceMinor,
+			currency: product.currency,
+			imageUrl: art
+		});
+		added = true;
+	}
 </script>
 
 <svelte:head>
@@ -153,6 +169,9 @@
 			<div class="product-actions">
 				<button class="btn" type="button" onclick={addToCart} disabled={!selected || !canCustomize}>
 					Додати в кошик
+				</button>
+				<button class="btn btn-secondary" type="button" onclick={addSample} disabled={!selected || !canCustomize}>
+					Замовити зразок
 				</button>
 				{#if product.isCustomizable}
 					{#if canCustomize}

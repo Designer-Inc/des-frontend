@@ -115,13 +115,14 @@
 							<div class="cart-item-info">
 								<h2 class="cart-item-title">{item.productName}</h2>
 								<p class="muted small cart-item-variant">{item.variantName}</p>
+								{#if item.isSample}<span class="badge">Пробний зразок · 1 шт.</span>{/if}
 								<div class="cart-controls">
 									<button
 										class="btn btn-secondary btn-sm"
 										type="button"
 										aria-label="Зменшити кількість"
-										disabled={item.quantity <= 1 || Boolean(item.personalization)}
-										title={item.personalization ? 'Кількість дорівнює кількості імен' : undefined}
+										disabled={item.quantity <= 1 || Boolean(item.personalization) || item.isSample}
+										title={item.isSample ? 'Зразок завжди 1 шт.' : item.personalization ? 'Кількість дорівнює кількості імен' : undefined}
 										onclick={() => cart.setQuantity(cartKey(item), item.quantity - 1)}
 									>
 										−
@@ -131,8 +132,8 @@
 										class="btn btn-secondary btn-sm"
 										type="button"
 										aria-label="Збільшити кількість"
-										disabled={Boolean(item.personalization)}
-										title={item.personalization ? 'Кількість дорівнює кількості імен' : undefined}
+										disabled={Boolean(item.personalization) || item.isSample}
+										title={item.isSample ? 'Зразок завжди 1 шт.' : item.personalization ? 'Кількість дорівнює кількості імен' : undefined}
 										onclick={() =>
 											cart.setQuantity(cartKey(item), normalizeQuantity(item.quantity + 1))}
 									>

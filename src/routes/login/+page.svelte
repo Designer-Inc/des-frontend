@@ -3,13 +3,75 @@
 	import { page } from '$app/state';
 	import { ApiError } from '#lib/api';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
-	import { login } from '#lib/session.svelte';
+	import { login, loginWithGoogle } from '#lib/session.svelte';
+	import { onMount } from 'svelte';
+
+	interface GoogleCredentialResponse {
+		credential: string;
+	}
+	interface GoogleIdentity {
+		accounts: {
+			id: {
+				initialize(options: {
+					client_id: string;
+					callback: (response: GoogleCredentialResponse) => void;
+				}): void;
+				renderButton(parent: HTMLElement, options: Record<string, unknown>): void;
+			};
+		};
+	}
 
 	let email = $state('');
 	let password = $state('');
 	let pending = $state(false);
 	let error = $state<string | null>(null);
 	let requestId = $state<string | null>(null);
+	let googleEl: HTMLDivElement | undefined = $state();
+
+	const googleClientId = String(import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '');
+
+	onMount(() => {
+		if (!googleClientId || !googleEl) return;
+		const existing = document.querySelector<HTMLScriptElement>('script[data-google-identity]');
+		const setup = () => {
+			const google = (window as unknown as { google?: GoogleIdentity }).google;
+			if (!google || !googleEl) return;
+			google.accounts.id.initialize({
+				client_id: googleClientId,
+				callback: (response) => void handleGoogle(response)
+			});
+			google.accounts.id.renderButton(googleEl, {
+				theme: 'outline',
+				size: 'large',
+				text: 'continue_with',
+				locale: 'uk'
+			});
+		};
+		if (existing) {
+			setup();
+			return;
+		}
+		const script = document.createElement('script');
+		script.src = 'https://accounts.google.com/gsi/client';
+		script.async = true;
+		script.dataset.googleIdentity = 'true';
+		script.onload = setup;
+		document.head.appendChild(script);
+	});
+
+	async function handleGoogle(response: GoogleCredentialResponse): Promise<void> {
+		pending = true;
+		error = null;
+		try {
+			await loginWithGoogle(response.credential);
+			const next = page.url.searchParams.get('next');
+			await goto(next && next.startsWith('/') ? next : '/');
+		} catch (cause) {
+			error = cause instanceof ApiError ? cause.message : 'Не вдалося увійти через Google';
+		} finally {
+			pending = false;
+		}
+	}
 
 	async function submit(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
@@ -73,8 +135,20 @@
 			</button>
 		</form>
 
+		{#if googleClientId}
+			<div class="google-login" bind:this={googleEl}></div>
+		{/if}
+
 		<p class="muted small" style="margin: 1.25rem 0 0">
 			Ще немає акаунта? <a href="/register">Зареєструватися</a>
 		</p>
 	</div>
 </main>
+
+<style>
+	.google-login {
+		display: flex;
+		justify-content: center;
+		margin-top: 1rem;
+	}
+</style>
