@@ -2,7 +2,9 @@
 	import { page } from '$app/state';
 	import { categoryPath, formatPrice, productPath, type ProductVariant } from '#lib/catalog';
 	import { cart } from '#lib/cart.svelte';
+	import DesignPreview from '#lib/components/DesignPreview.svelte';
 	import VariantPicker from '#lib/components/VariantPicker.svelte';
+	import { designPath, type DesignList, type DesignSummary } from '#lib/designs';
 	import { productArt, variantArt } from '#lib/product-art';
 	import { jsonLdScript } from '#lib/seo';
 	import { activeVariants, defaultVariant, isInStock } from '#lib/variants';
@@ -12,6 +14,11 @@
 
 	const product = $derived(data.product);
 	const variants = $derived(activeVariants(product.variants));
+	const designs = $derived(data.designs as DesignList);
+
+	function designArt(design: DesignSummary): string {
+		return design.baseProduct ? productArt(design.baseProduct) : productArt(product);
+	}
 
 	let picked = $state<ProductVariant | undefined>(undefined);
 	const selected = $derived(
@@ -174,4 +181,49 @@
 			{/if}
 		</div>
 	</div>
+
+	{#if designs.items.length > 0}
+		<section class="section" aria-labelledby="designs-title">
+			<div class="section-head">
+				<div>
+					<h2 id="designs-title">Готові дизайни для цього товару</h2>
+					<p class="muted">Можна замовити як є або взяти за основу.</p>
+				</div>
+				<a class="btn btn-ghost btn-sm" href={`/designs?productId=${product.id}`}>Усі дизайни →</a>
+			</div>
+			<ul class="design-strip">
+				{#each designs.items as design (design.id)}
+					<li>
+						<a class="design-tile" href={designPath(design)}>
+							<DesignPreview
+								canvas={design.canvas}
+								product={design.baseProduct ?? { slug: product.slug, name: product.name }}
+								art={designArt(design)}
+							/>
+							<span>{design.title ?? 'Без назви'}</span>
+							<span class="muted small">{design.author.fullName}</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 </main>
+
+<style>
+	.design-strip {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+		gap: 1rem;
+	}
+
+	.design-tile {
+		display: grid;
+		gap: 0.35rem;
+		color: inherit;
+		text-decoration: none;
+	}
+</style>
