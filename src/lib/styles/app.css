@@ -265,8 +265,33 @@ h2 {
 }
 
 .header-user {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
 	color: var(--muted);
 	font-size: 0.9rem;
+	text-decoration: none;
+}
+
+.header-user svg {
+	width: 1.2rem;
+	height: 1.2rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+}
+
+.header-user span {
+	max-width: 12rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.header-user:hover,
+.header-user[aria-current='page'] {
+	color: var(--text);
 }
 
 .site-footer {
@@ -436,6 +461,7 @@ h2 {
 	font-weight: 600;
 	white-space: nowrap;
 	width: fit-content;
+	text-decoration: none;
 }
 
 .badge-accent {

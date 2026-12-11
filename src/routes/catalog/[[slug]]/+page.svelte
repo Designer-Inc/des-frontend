@@ -1,42 +1,71 @@
 <script lang="ts">
-	import { formatPrice } from '#lib/catalog';
+	import { page } from '$app/state';
+	import { catalogPath, formatPrice, productPath, type Category } from '#lib/catalog';
 	import { productArt } from '#lib/product-art';
+	import { jsonLdScript } from '#lib/seo';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
 	const totalPages = $derived(Math.max(1, Math.ceil(data.products.total / data.products.limit)));
+	const heading = $derived(data.q ? 'Результати пошуку' : (data.category?.name ?? 'Каталог'));
+	const canonical = $derived(
+		page.url.origin + catalogPath(data.category, { page: data.products.page })
+	);
+	const itemList = $derived(
+		jsonLdScript({
+			'@context': 'https://schema.org',
+			'@type': 'ItemList',
+			itemListElement: data.products.items.map((product, index) => ({
+				'@type': 'ListItem',
+				position: index + 1,
+				url: new URL(productPath(product), page.url.origin).href,
+				name: product.name
+			}))
+		})
+	);
 
-	function href(patch: { page?: number; category?: string | null; sort?: string }): string {
-		const params = new URLSearchParams();
-		const category = patch.category === undefined ? data.categoryId : patch.category;
-		const sort = patch.sort ?? data.sort;
-		if (data.q) params.set('q', data.q);
-		if (category) params.set('category', category);
-		if (sort && sort !== 'newest') params.set('sort', sort);
-		if (patch.page && patch.page > 1) params.set('page', String(patch.page));
-		const qs = params.toString();
-		return qs ? `/catalog?${qs}` : '/catalog';
+	function href(patch: { page?: number; category?: Category | null; sort?: string }): string {
+		return catalogPath(patch.category === undefined ? data.category : patch.category, {
+			q: data.q,
+			sort: patch.sort ?? data.sort,
+			page: patch.page
+		});
 	}
 </script>
 
 <svelte:head>
-	<title>{data.q ? `Пошук «${data.q}»` : 'Каталог'} — Дизайнер</title>
-	<meta name="description" content="Футболки, худі, чашки, постери й екосумки для власного дизайну" />
+	<title>{data.q ? `Пошук «${data.q}»` : heading} — Дизайнер</title>
+	<meta
+		name="description"
+		content={data.category?.description ??
+			'Футболки, худі, чашки, постери й екосумки для власного дизайну'}
+	/>
+	<link rel="canonical" href={canonical} />
+	{#if data.q}
+		<meta name="robots" content="noindex, follow" />
+	{:else if data.products.items.length > 0}
+		{@html itemList}
+	{/if}
 </svelte:head>
 
 <main id="main" class="page">
 	<div class="page-head">
 		<div>
-			<h1>{data.q ? 'Результати пошуку' : 'Каталог'}</h1>
+			<h1>{heading}</h1>
 			<p>
-				{data.q ? `За запитом «${data.q}»` : 'Обери товар і перейди до конструктора'}
+				{#if data.q}
+					За запитом «{data.q}»
+				{:else if data.category?.description}
+					{data.category.description}
+				{:else}
+					Обери товар і перейди до конструктора
+				{/if}
 				· {data.products.total} товарів
 			</p>
 		</div>
-		<form class="filters-row" action="/catalog" method="get" style="margin: 0">
+		<form class="filters-row" action={catalogPath(data.category)} method="get" style="margin: 0">
 			{#if data.q}<input type="hidden" name="q" value={data.q} />{/if}
-			{#if data.categoryId}<input type="hidden" name="category" value={data.categoryId} />{/if}
 			<label class="field">
 				Сортування
 				<select name="sort" onchange={(event) => event.currentTarget.form?.requestSubmit()}>
@@ -53,8 +82,7 @@
 		<aside class="filter-panel" aria-label="Фільтри">
 			<div class="filter-group">
 				<h2>Пошук</h2>
-				<form action="/catalog" method="get">
-					{#if data.categoryId}<input type="hidden" name="category" value={data.categoryId} />{/if}
+				<form action={catalogPath(data.category)} method="get">
 					{#if data.sort !== 'newest'}<input type="hidden" name="sort" value={data.sort} />{/if}
 					<label class="field">
 						<span class="visually-hidden">Запит</span>
@@ -70,15 +98,15 @@
 				<h2>Категорії</h2>
 				<ul class="category-list">
 					<li>
-						<a href={href({ category: null, page: 1 })} aria-current={!data.categoryId ? 'page' : undefined}>
+						<a href={href({ category: null, page: 1 })} aria-current={!data.category ? 'page' : undefined}>
 							Усі
 						</a>
 					</li>
 					{#each data.categories as category (category.id)}
 						<li>
 							<a
-								href={href({ category: category.id, page: 1 })}
-								aria-current={data.categoryId === category.id ? 'page' : undefined}
+								href={href({ category, page: 1 })}
+								aria-current={data.category?.id === category.id ? 'page' : undefined}
 							>
 								{category.name}
 							</a>
@@ -106,7 +134,7 @@
 				<ul class="product-grid">
 					{#each data.products.items as product, index (product.id)}
 						<li class="reveal" style:--i={index}>
-							<a class="product-card" href={`/product/${product.id}`}>
+							<a class="product-card" href={productPath(product)}>
 								<div class="product-card-media">
 									<img
 										src={product.coverImageUrl ?? productArt(product)}

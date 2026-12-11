@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { formatPrice, type ProductVariant } from '#lib/catalog';
+	import { page } from '$app/state';
+	import { categoryPath, formatPrice, productPath, type ProductVariant } from '#lib/catalog';
 	import { cart } from '#lib/cart.svelte';
 	import VariantPicker from '#lib/components/VariantPicker.svelte';
 	import { productArt, variantArt } from '#lib/product-art';
+	import { jsonLdScript } from '#lib/seo';
 	import { activeVariants, defaultVariant, isInStock } from '#lib/variants';
 	import type { PageData } from './$types';
 
@@ -23,6 +25,65 @@
 	const canCustomize = $derived(!selected || isInStock(selected));
 	const editorHref = $derived(
 		selected ? `/editor/${product.id}?variant=${selected.id}` : `/editor/${product.id}`
+	);
+	const canonicalUrl = $derived(new URL(productPath(product), page.url.origin).href);
+	const artUrl = $derived(new URL(art, page.url.origin).href);
+	const breadcrumbs = $derived([
+		{
+			'@type': 'ListItem',
+			position: 1,
+			name: 'Головна',
+			item: new URL('/', page.url.origin).href
+		},
+		{
+			'@type': 'ListItem',
+			position: 2,
+			name: 'Каталог',
+			item: new URL('/catalog', page.url.origin).href
+		},
+		...(product.category
+			? [
+					{
+						'@type': 'ListItem',
+						position: 3,
+						name: product.category.name,
+						item: new URL(categoryPath(product.category), page.url.origin).href
+					}
+				]
+			: []),
+		{
+			'@type': 'ListItem',
+			position: product.category ? 4 : 3,
+			name: product.name,
+			item: canonicalUrl
+		}
+	]);
+	const schema = $derived(
+		jsonLdScript({
+			'@context': 'https://schema.org',
+			'@graph': [
+				{
+					'@type': 'Product',
+					name: product.name,
+					url: canonicalUrl,
+					image: [artUrl],
+					...(product.description ? { description: product.description } : {}),
+					...(product.category ? { category: product.category.name } : {}),
+					brand: { '@type': 'Brand', name: 'Дизайнер' },
+					offers: {
+						'@type': 'Offer',
+						url: canonicalUrl,
+						price: (priceMinor / 100).toFixed(2),
+						priceCurrency: product.currency,
+						availability: variants.some(isInStock)
+							? 'https://schema.org/InStock'
+							: 'https://schema.org/OutOfStock',
+						itemCondition: 'https://schema.org/NewCondition'
+					}
+				},
+				{ '@type': 'BreadcrumbList', itemListElement: breadcrumbs }
+			]
+		})
 	);
 
 	let added = $state(false);
@@ -48,6 +109,8 @@
 	{#if product.description}
 		<meta name="description" content={product.description} />
 	{/if}
+	<link rel="canonical" href={canonicalUrl} />
+	{@html schema}
 </svelte:head>
 
 <main id="main" class="page">
@@ -60,7 +123,7 @@
 
 		<div class="product-info">
 			{#if product.category}
-				<span class="badge">{product.category.name}</span>
+				<a class="badge" href={categoryPath(product.category)}>{product.category.name}</a>
 			{/if}
 			<h1 style="margin: 0">{product.name}</h1>
 			<p class="price" style="margin: 0">{formatPrice(priceMinor, product.currency)}</p>

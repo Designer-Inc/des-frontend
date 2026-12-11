@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { formatPrice } from '#lib/catalog';
+	import { page } from '$app/state';
+	import { categoryPath, formatPrice, productPath } from '#lib/catalog';
 	import { productArt } from '#lib/product-art';
 	import type { PageData } from './$types';
 
@@ -14,6 +15,7 @@
 		name="description"
 		content="Конструктор персоналізованих футболок, худі, чашок і постерів. Доставка Новою Поштою, оплата карткою."
 	/>
+	<link rel="canonical" href={new URL('/', page.url.origin).href} />
 </svelte:head>
 
 <main id="main">
@@ -54,7 +56,7 @@
 				<ul class="chips">
 					{#each data.categories as category (category.id)}
 						<li>
-							<a class="chip" href={`/catalog?category=${category.id}`}>{category.name}</a>
+							<a class="chip" href={categoryPath(category)}>{category.name}</a>
 						</li>
 					{/each}
 				</ul>
@@ -79,7 +81,7 @@
 				<ul class="product-grid">
 					{#each data.products.items as product (product.id)}
 						<li>
-							<a class="product-card" href={`/product/${product.id}`}>
+							<a class="product-card" href={productPath(product)}>
 								<div class="product-card-media">
 									<img
 										src={product.coverImageUrl ?? productArt(product)}

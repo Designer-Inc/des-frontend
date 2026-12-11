@@ -71,6 +71,43 @@ export interface ProductList {
 
 export const CATALOG_PAGE_SIZE = 12;
 
+const TRANSLITERATION: Record<string, string> = {
+	а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh',
+	з: 'z', и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n',
+	о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts',
+	ч: 'ch', ш: 'sh', щ: 'shch', ь: '', ю: 'iu', я: 'ia'
+};
+
+/** Ukrainian name → lowercase latin slug, e.g. "Посуд" → "posud". */
+export function ukSlug(value: string): string {
+	return [...value.toLocaleLowerCase('uk')]
+		.map((char) => TRANSLITERATION[char] ?? char)
+		.join('')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '');
+}
+
+export function productPath(product: Pick<ProductSummary, 'slug'>): string {
+	return `/product/${encodeURIComponent(product.slug)}`;
+}
+
+export function categoryPath(category: Pick<Category, 'slug'>): string {
+	return `/catalog/${encodeURIComponent(category.slug)}`;
+}
+
+export function catalogPath(
+	category: Pick<Category, 'slug'> | null,
+	params: { q?: string; sort?: string; page?: number } = {}
+): string {
+	const path = category ? categoryPath(category) : '/catalog';
+	const search = new URLSearchParams();
+	if (params.q) search.set('q', params.q);
+	if (params.sort && params.sort !== 'newest') search.set('sort', params.sort);
+	if (params.page && params.page > 1) search.set('page', String(params.page));
+	const query = search.toString();
+	return query ? `${path}?${query}` : path;
+}
+
 export function formatPrice(minor: number, currency: string): string {
 	return new Intl.NumberFormat('uk-UA', {
 		style: 'currency',
