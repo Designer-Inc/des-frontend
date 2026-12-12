@@ -17,6 +17,7 @@ export const STAFF_AREAS: Record<StaffArea, { title: string; permission: string;
 		links: [
 			{ href: '/admin', label: 'Дашборд', permission: 'admin:analytics' },
 			{ href: '/admin/orders', label: 'Замовлення', permission: 'admin:orders' },
+			{ href: '/admin/bonuses', label: 'Винагороди', permission: 'admin:analytics' },
 			{ href: '/admin/catalog', label: 'Каталог', permission: 'admin:catalog' },
 			{ href: '/admin/print', label: 'Друк', permission: 'admin:orders' },
 			{ href: '/admin/users', label: 'Користувачі', permission: 'admin:users' },
