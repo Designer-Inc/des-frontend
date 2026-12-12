@@ -94,49 +94,41 @@
 		<div class="empty-state"><p>Винагород за цим фільтром немає.</p></div>
 	{:else if list}
 		<div class="table-wrap">
-			<table>
+			<table class="bonus-table">
 				<thead>
 					<tr>
 						<th>Автор</th>
 						<th>Дизайн</th>
-						<th>Замовлення</th>
 						<th>Сума</th>
-						<th>Ставка</th>
 						<th>Статус</th>
-						<th>Створено</th>
-						<th></th>
 					</tr>
 				</thead>
 				<tbody>
 					{#each list.items as bonus (bonus.id)}
 						<tr>
-							<td>
+							<td data-label="Автор">
 								<strong>{bonus.author.fullName}</strong>
 								<div class="muted small">{bonus.author.email}</div>
 							</td>
-							<td>{bonus.design.title || 'Без назви'}</td>
-							<td>
+							<td data-label="Дизайн">
+								<div>{bonus.design.title || 'Без назви'}</div>
 								{#if bonus.order}
-									<a href={`/admin/orders/${bonus.order.id}`}>{bonus.order.orderNumber}</a>
-								{:else}
-									<span class="muted">Немає</span>
+									<a class="small" href={`/admin/orders/${bonus.order.id}`}>{bonus.order.orderNumber}</a>
 								{/if}
 							</td>
-							<td>{formatPrice(bonus.amountMinor, 'UAH')}</td>
-							<td>{bonus.percent}%</td>
-							<td>
+							<td data-label="Сума">
+								<div>{formatPrice(bonus.amountMinor, 'UAH')}</div>
+								<div class="muted small">Ставка {bonus.percent}% · {formatDate(bonus.createdAt)}</div>
+							</td>
+							<td data-label="Статус">
 								<span class={`badge ${bonus.status === 'paid' ? 'badge-success' : bonus.status === 'void' ? 'badge-error' : ''}`}>
 									{BONUS_STATUS_LABELS[bonus.status]}
 								</span>
-							</td>
-							<td>
-								<div>{formatDate(bonus.createdAt)}</div>
-								{#if bonus.paidAt}<div class="muted small">Виплачено {formatDate(bonus.paidAt)}</div>{/if}
-							</td>
-							<td>
-								{#if bonus.status === 'accrued'}
+								{#if bonus.paidAt}
+									<div class="muted small">{formatDate(bonus.paidAt)}</div>
+								{:else if bonus.status === 'accrued'}
 									<button class="btn btn-secondary btn-sm" type="button" disabled={busyId === bonus.id} onclick={() => void markPaid(bonus)}>
-										Позначити виплаченою
+										Виплатити
 									</button>
 								{/if}
 							</td>
@@ -155,3 +147,89 @@
 		/>
 	{/if}
 </StaffPage>
+
+<style>
+	.bonus-table {
+		table-layout: fixed;
+	}
+
+	.bonus-table th:nth-child(1),
+	.bonus-table td:nth-child(1) {
+		width: 30%;
+	}
+
+	.bonus-table th:nth-child(2),
+	.bonus-table td:nth-child(2) {
+		width: 27%;
+	}
+
+	.bonus-table th:nth-child(3),
+	.bonus-table td:nth-child(3) {
+		width: 22%;
+	}
+
+	.bonus-table th:nth-child(4),
+	.bonus-table td:nth-child(4) {
+		width: 21%;
+	}
+
+	.bonus-table td {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	.bonus-table td:nth-child(4) .btn {
+		margin-top: 0.35rem;
+	}
+
+	@media (max-width: 720px) {
+		.bonus-table,
+		.bonus-table tbody,
+		.bonus-table tr,
+		.bonus-table td {
+			display: block;
+			width: 100%;
+		}
+
+		.bonus-table thead {
+			display: none;
+		}
+
+		.bonus-table tr {
+			padding: 0.75rem 0.9rem;
+			border-bottom: 1px solid var(--divider);
+		}
+
+		.bonus-table tr:last-child {
+			border-bottom: 0;
+		}
+
+		.bonus-table td {
+			width: 100%;
+			padding: 0.25rem 0;
+			border: 0;
+		}
+
+		.bonus-table td:nth-child(1),
+		.bonus-table td:nth-child(2),
+		.bonus-table td:nth-child(3),
+		.bonus-table td:nth-child(4) {
+			width: 100%;
+		}
+
+		.bonus-table td::before {
+			content: attr(data-label);
+			display: block;
+			margin-bottom: 0.1rem;
+			color: var(--subtle);
+			font-size: 0.75rem;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
+
+		.bonus-table td:nth-child(4) .btn {
+			width: 100%;
+			margin-top: 0.5rem;
+		}
+	}
+</style>
