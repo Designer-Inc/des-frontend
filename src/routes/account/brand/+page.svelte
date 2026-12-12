@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { api, ApiError } from '#lib/api';
+	import { api, apiBlob, ApiError } from '#lib/api';
 	import { formatDate } from '#lib/orders';
 	import { restoreSession, session } from '#lib/session.svelte';
 	import { uploadFile } from '#lib/upload';
@@ -24,6 +24,7 @@
 	let uploading = $state(false);
 	let files = $state<BrandFile[]>([]);
 	let error = $state<string | null>(null);
+	let busyId = $state<string | null>(null);
 
 	async function load(): Promise<void> {
 		loading = true;
@@ -57,6 +58,38 @@
 	function size(bytes: number): string {
 		if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} КБ`;
 		return `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
+	}
+
+	async function download(file: BrandFile): Promise<void> {
+		busyId = file.id;
+		error = null;
+		try {
+			const blob = await apiBlob(`/files/${file.id}`);
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = file.originalName;
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(url), 60_000);
+		} catch (cause) {
+			error = cause instanceof ApiError ? cause.message : 'Не вдалося відкрити файл';
+		} finally {
+			busyId = null;
+		}
+	}
+
+	async function remove(file: BrandFile): Promise<void> {
+		if (!confirm(`Видалити «${file.originalName}» з бібліотеки?`)) return;
+		busyId = file.id;
+		error = null;
+		try {
+			await api(`/files/${file.id}`, { method: 'DELETE' });
+			files = files.filter((item) => item.id !== file.id);
+		} catch (cause) {
+			error = cause instanceof ApiError ? cause.message : 'Не вдалося видалити файл';
+		} finally {
+			busyId = null;
+		}
 	}
 
 	onMount(() => {
@@ -117,7 +150,12 @@
 								<td>{size(file.sizeBytes)}</td>
 								<td>{formatDate(file.createdAt)}</td>
 								<td>
-									{#if file.url}<a class="btn btn-secondary btn-sm" href={file.url}>Відкрити</a>{/if}
+									<button class="btn btn-secondary btn-sm" type="button" disabled={busyId === file.id} onclick={() => void download(file)}>
+										Завантажити
+									</button>
+									<button class="btn btn-ghost btn-sm" type="button" disabled={busyId === file.id} onclick={() => void remove(file)}>
+										Видалити
+									</button>
 								</td>
 							</tr>
 						{/each}
