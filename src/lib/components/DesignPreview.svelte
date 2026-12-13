@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { productName } from '#lib/i18n-catalog';
 	import type { StaticCanvas } from 'fabric';
 	import { canvasSize, normalizeCanvas, printPlacement, type DesignCanvas } from '#lib/design-preview';
+	import { fontsInCanvas, loadFonts } from '#lib/editor/fonts';
 
 	let {
 		canvas,
@@ -31,7 +33,8 @@
 			try {
 				const fabric = await import('fabric');
 				if (cancelled) return;
-				await document.fonts.ready;
+				await loadFonts(fontsInCanvas(source.objects));
+				if (cancelled) return;
 				(
 					fabric.FabricObject as unknown as { customProperties: string[] }
 				).customProperties = ['fileId'];
@@ -59,7 +62,7 @@
 </script>
 
 <figure class="mockup" style={`--x:${placement.x}%;--y:${placement.y}%;--w:${placement.w}%`}>
-	<img src={art} alt={product.name} />
+	<img src={art} alt={productName(product)} />
 	<div class="print" aria-label="Макет на товарі">
 		<canvas bind:this={canvasEl}></canvas>
 	</div>

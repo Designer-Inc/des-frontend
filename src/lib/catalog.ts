@@ -1,4 +1,5 @@
 // Types mirror des-docs/openapi.yaml (Category, ProductSummary, Product, ProductList).
+import type { DiscountTier } from './holiday-discount';
 
 export interface Category {
 	id: string;
@@ -59,6 +60,8 @@ export interface Product extends ProductSummary {
 	images: ProductImage[];
 	variants: ProductVariant[];
 	printAreas: PrintArea[];
+	/** Optional: older backends do not send tiers or their endsAt. */
+	discountTiers?: DiscountTier[];
 }
 
 export interface ProductList {

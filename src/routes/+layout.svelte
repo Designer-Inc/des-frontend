@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { PUBLIC_FESTIVE } from '$app/env/public';
 	import { onNavigate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { onMount } from 'svelte';
 	import IntroSplash from '#lib/components/IntroSplash.svelte';
+	import SnowOverlay from '#lib/components/SnowOverlay.svelte';
+	import { isFestive, parseFestiveMode } from '#lib/season';
 	import type { LayoutProps } from './$types';
 	import { cart } from '#lib/cart.svelte';
 	import { jsonLdScript, siteJsonLd } from '#lib/seo';
@@ -12,9 +15,21 @@
 	let { children }: LayoutProps = $props();
 
 	const current = $derived(page.url.pathname);
+	const festive = isFestive(new Date(), parseFestiveMode(PUBLIC_FESTIVE));
+	// Snow would get in the way of the editor canvas and the payment form.
+	const showSnow = $derived(
+		festive && !current.startsWith('/editor') && !current.startsWith('/checkout')
+	);
 	const isAdmin = $derived(session.has('admin:orders'));
 	const isModerator = $derived(session.has('moderation:review'));
 	const siteSchema = $derived(jsonLdScript(siteJsonLd(page.url.origin)));
+	// The product page sets its own Open Graph tags; duplicates would confuse link previews.
+	const ownOpenGraph = $derived(page.route.id === '/product/[slug]');
+	const searchValue = $derived(
+		current.startsWith('/catalog') || current === '/search'
+			? (page.url.searchParams.get('q') ?? '')
+			: ''
+	);
 
 	// Плавний перехід між сторінками через View Transitions API (рекомендований у SvelteKit спосіб).
 	// Без підтримки браузера або при prefers-reduced-motion навігація лишається миттєвою.
@@ -44,6 +59,17 @@
 	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 	<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	{#if !ownOpenGraph}
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Дизайнер" />
+		<meta property="og:title" content="Дизайнер" />
+		<meta
+			property="og:description"
+			content="Створи дизайн, обери товар і замов пілотний зразок зі знижкою"
+		/>
+		<meta property="og:image" content={new URL('/mockups/tshirt.png', page.url.origin).href} />
+	{/if}
+	<meta name="twitter:card" content="summary_large_image" />
 	{@html siteSchema}
 </svelte:head>
 
@@ -51,7 +77,7 @@
 
 <div class="nav-progress" class:nav-progress-active={navigating.to !== null} aria-hidden="true"></div>
 
-<div class="site-shell">
+<div class="site-shell" data-season={festive ? 'winter' : undefined}>
 	<a class="skip-link" href="#main">Перейти до вмісту</a>
 
 	<header class="site-header">
@@ -87,7 +113,7 @@
 				name="q"
 				type="search"
 				placeholder="Пошук футболок, худі, чашок…"
-				value={current.startsWith('/catalog') ? (page.url.searchParams.get('q') ?? '') : ''}
+				value={searchValue}
 			/>
 		</form>
 
@@ -117,6 +143,8 @@
 
 {@render children()}
 
+{#if showSnow}<SnowOverlay />{/if}
+
 	<footer class="site-footer">
 	<div class="container footer-inner">
 		<div class="footer-brand">
@@ -131,7 +159,7 @@
 			<ul>
 				<li><a href="/catalog">Каталог</a></li>
 				<li><a href="/cart">Кошик</a></li>
-				<li><a href="/account/orders">Замовлення</a></li>
+				<li><a href={session.user ? '/account/orders' : '/login?next=/account/orders'}>Замовлення</a></li>
 			</ul>
 		</div>
 		<div class="footer-column">

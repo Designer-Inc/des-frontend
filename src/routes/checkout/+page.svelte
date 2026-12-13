@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { localizeVariantName, productName } from '#lib/i18n-catalog';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
 	import { formatPrice } from '#lib/catalog';
 	import { BLOCKING_WARNINGS, cartItemPayload, cartKey, cartSignature, type CartQuote } from '#lib/cart';
 	import { cart } from '#lib/cart.svelte';
+	import { deliveryEstimateText, resolveDeadline, type HolidayConfig } from '#lib/holiday';
 	import {
 		DEFAULT_DELIVERY_METHODS,
 		type DeliveryCity,
@@ -15,6 +17,7 @@
 		type Payment
 	} from '#lib/orders';
 	import { restoreSession, session } from '#lib/session.svelte';
+	import { quoteDiscountBadge } from '#lib/holiday-discount';
 
 	const DISCLAIMER_VERSION = '2026-11-01';
 
@@ -22,8 +25,11 @@
 	let cities = $state<DeliveryCity[]>([]);
 	let warehouses = $state<DeliveryWarehouse[]>([]);
 	let quote = $state<CartQuote | null>(null);
+	let newYearDeadline = $state<string | null>(null);
+	const estimateText = $derived(deliveryEstimateText(quote, newYearDeadline));
 	let quoteError = $state<string | null>(null);
 	let loadingQuote = $state(false);
+	const discountBadge = $derived(quoteDiscountBadge(quote, new Date()));
 	let pending = $state(false);
 	let error = $state<string | null>(null);
 	let errorCode = $state<string | null>(null);
@@ -173,10 +179,15 @@
 			email = session.user.email;
 			phone = session.user.phone ?? '';
 
-			const [cityResult, methodResult] = await Promise.allSettled([
+			const [cityResult, methodResult, configResult] = await Promise.allSettled([
 				api<{ items: DeliveryCity[] }>('/delivery/cities?limit=50'),
-				api<{ items: DeliveryMethod[] }>('/delivery/methods')
+				api<{ items: DeliveryMethod[] }>('/delivery/methods'),
+				api<{ holiday?: HolidayConfig }>('/config')
 			]);
+			newYearDeadline = resolveDeadline(
+				configResult.status === 'fulfilled' ? configResult.value.holiday : undefined,
+				new Date()
+			);
 			cities = cityResult.status === 'fulfilled' ? cityResult.value.items : [];
 			if (methodResult.status === 'fulfilled' && methodResult.value.items.length > 0) {
 				methods = methodResult.value.items;
@@ -471,8 +482,8 @@
 						{#each cart.items as item (cartKey(item))}
 							<li class="line-item">
 								<div>
-									<strong>{item.productName}</strong>
-									<p class="small muted" style="margin: 0">{item.variantName} · {item.quantity} шт.</p>
+									<strong>{productName({ name: item.productName })}</strong>
+									<p class="small muted" style="margin: 0">{localizeVariantName(item.variantName)} · {item.quantity} шт.</p>
 								</div>
 								<span>{formatPrice(item.unitPriceMinor * item.quantity, item.currency)}</span>
 							</li>
@@ -484,6 +495,7 @@
 					{:else if quoteError}
 						<p class="notice notice-error" role="alert">{quoteError}</p>
 					{:else if quote}
+						{#if discountBadge}<span class="badge badge-accent">{discountBadge}</span>{/if}
 						<dl class="totals">
 							<dt>Товари ({cart.count})</dt>
 							<dd>{formatPrice(quote.subtotalMinor, quote.currency)}</dd>
@@ -492,6 +504,9 @@
 							<dt>Доставка</dt>
 							<dd>{cityId && deliveryPointId ? formatPrice(quote.deliveryMinor, quote.currency) : 'оберіть пункт доставки'}</dd>
 						</dl>
+						{#if estimateText}
+							<p class="small muted" style="margin: 0.5rem 0 0">{estimateText}</p>
+						{/if}
 						<div class="total-row">
 							<span>До сплати</span>
 							<strong>{formatPrice(quote.totalMinor, quote.currency)}</strong>

@@ -1,3 +1,5 @@
+import type { DeliveryEstimate } from './holiday';
+
 // Cart lives on the client (PRODUCT_SPEC 2.4). The backend quote is authoritative.
 
 /** Список імен для персоналізації тиражу (FR-30), прикріплений до рядка кошика. */
@@ -139,11 +141,14 @@ export interface CartLineQuote {
 	warnings: CartWarning[];
 }
 
-export interface CartQuote {
+/** Delivery estimate fields are present only on newer backends. */
+export interface CartQuote extends DeliveryEstimate {
 	currency: string;
 	lines: CartLineQuote[];
 	subtotalMinor: number;
 	discountMinor: number;
+	/** ISO end of a time-boxed (holiday) discount applied to this quote; absent on older backends. */
+	discountEndsAt?: string | null;
 	deliveryMinor: number;
 	totalMinor: number;
 	warnings: CartWarning[];

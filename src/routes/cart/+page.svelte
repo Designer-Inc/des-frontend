@@ -1,12 +1,15 @@
 <script lang="ts">
+	import { localizeVariantName, productName } from '#lib/i18n-catalog';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
 	import { formatPrice } from '#lib/catalog';
 	import { BLOCKING_WARNINGS, cartItemPayload, cartKey, cartSignature, normalizeQuantity, type CartQuote } from '#lib/cart';
 	import { cart } from '#lib/cart.svelte';
 	import PersonalizationPanel from '#lib/components/PersonalizationPanel.svelte';
+	import { quoteDiscountBadge } from '#lib/holiday-discount';
 
 	let quote = $state<CartQuote | null>(null);
+	const discountBadge = $derived(quoteDiscountBadge(quote, new Date()));
 	let loading = $state(false);
 	let error = $state<ApiError | null>(null);
 	let signature = '';
@@ -109,12 +112,12 @@
 									aria-hidden="true"
 									class="cart-item-placeholder"
 								>
-									{item.productName.charAt(0)}
+									{productName({ name: item.productName }).charAt(0)}
 								</div>
 							{/if}
 							<div class="cart-item-info">
-								<h2 class="cart-item-title">{item.productName}</h2>
-								<p class="muted small cart-item-variant">{item.variantName}</p>
+								<h2 class="cart-item-title">{productName({ name: item.productName })}</h2>
+								<p class="muted small cart-item-variant">{localizeVariantName(item.variantName)}</p>
 								{#if item.isSample}<span class="badge">Пробний зразок · 1 шт.</span>{/if}
 								<div class="cart-controls">
 									<button
@@ -173,6 +176,7 @@
 						{#if error.requestId}<span class="meta">Запит: {error.requestId}</span>{/if}
 					</p>
 				{:else if quote}
+					{#if discountBadge}<span class="badge badge-accent">{discountBadge}</span>{/if}
 					<dl class="totals">
 						<dt>Товари ({cart.count})</dt>
 						<dd>{formatPrice(quote.subtotalMinor, quote.currency)}</dd>
