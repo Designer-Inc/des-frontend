@@ -11,6 +11,7 @@
 		type DesignCanvas
 	} from '#lib/design-preview';
 	import { productArt, variantArt } from '#lib/product-art';
+	import { colorName, productName, sizeName, variantLabel } from '#lib/i18n-catalog';
 	import { restoreSession, session } from '#lib/session.svelte';
 	import type { Canvas, FabricImage, FabricObject } from 'fabric';
 	import { ARTWORK_ACCEPT, ARTWORK_ERRORS, checkArtwork } from '#lib/editor/artwork';
@@ -50,6 +51,7 @@
 	let { data }: { data: PageData } = $props();
 
 	const product = $derived(data.product);
+	const name = $derived(productName(product));
 	const area = $derived(data.printArea);
 
 	let canvasEl: HTMLCanvasElement | undefined = $state();
@@ -538,7 +540,7 @@
 					body: JSON.stringify({
 						baseProductId: product.id,
 						printAreaId: area.id,
-						title: `Макет ${product.name}`,
+						title: `Макет ${name}`,
 						canvas: payload
 					})
 				});
@@ -565,8 +567,8 @@
 			designId: id,
 			quantity: 1,
 			isSample: sample,
-			productName: product.name,
-			variantName: `${data.variant.colorName} / ${data.variant.size}`,
+			productName: name,
+			variantName: variantLabel(data.variant),
 			unitPriceMinor: product.basePriceMinor + data.variant.priceDeltaMinor,
 			currency: product.currency,
 			imageUrl: variantArt(product, data.variant.colorName)
@@ -606,15 +608,15 @@
 </script>
 
 <svelte:head>
-	<title>Конструктор — {product.name} — Дизайнер</title>
+	<title>Конструктор — {name} — Дизайнер</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <main id="main" class="page">
-	<a class="btn btn-ghost btn-sm" href={productPath(product)}>← {product.name}</a>
+	<a class="btn btn-ghost btn-sm" href={productPath(product)}>← {name}</a>
 	<h1>Конструктор</h1>
 	{#if data.variant}
-		<p class="variant">{data.variant.colorName}, {data.variant.size}</p>
+		<p class="variant">{colorName(data.variant.colorName)}, {sizeName(data.variant.size)}</p>
 	{/if}
 
 	{#if !area}

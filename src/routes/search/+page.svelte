@@ -3,6 +3,7 @@
 	import { formatPrice, productPath } from '#lib/catalog';
 	import DesignPreview from '#lib/components/DesignPreview.svelte';
 	import { productArt } from '#lib/product-art';
+	import { productName } from '#lib/i18n-catalog';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -45,10 +46,10 @@
 						<li>
 							<a class="product-card" href={productPath(product)}>
 								<div class="product-card-media">
-									<img src={product.coverImageUrl ?? productArt(product)} alt={product.name} loading="lazy" />
+									<img src={product.coverImageUrl ?? productArt(product)} alt={productName(product)} loading="lazy" />
 								</div>
 								<div class="product-card-body">
-									<span class="product-card-name">{product.name}</span>
+									<span class="product-card-name">{productName(product)}</span>
 									<span class="product-card-price">{formatPrice(product.basePriceMinor, product.currency)}</span>
 								</div>
 							</a>
