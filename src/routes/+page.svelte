@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { categoryPath, formatPrice, productPath } from '#lib/catalog';
+	import { PUBLIC_FESTIVE } from '$app/env/public';
+	import NewYearCollection from '#lib/components/NewYearCollection.svelte';
 	import { productArt } from '#lib/product-art';
+	import { isFestive, parseFestiveMode } from '#lib/season';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
 	const heroArt = '/mockups/dead-inside.png';
+	const festive = isFestive(new Date(), parseFestiveMode(PUBLIC_FESTIVE));
 </script>
 
 <svelte:head>
@@ -106,6 +110,10 @@
 				</ul>
 			{/if}
 		</section>
+
+		{#if festive}
+			<NewYearCollection products={data.products.items} holiday={data.holiday} />
+		{/if}
 
 		<section class="section" id="how" aria-labelledby="how-title">
 			<div class="section-head">
