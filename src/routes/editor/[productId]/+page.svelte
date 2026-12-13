@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
 	import { productPath } from '#lib/catalog';
@@ -39,6 +39,15 @@
 		type DpiLevel
 	} from '#lib/editor/print-quality';
 	import { saveErrorMessage } from '#lib/editor/save-errors';
+	import {
+		AUTOSAVE_INTERVAL_MS,
+		clearDraft,
+		draftKey,
+		readDraft,
+		shouldAutosave,
+		writeDraft,
+		type StoredDraft
+	} from '#lib/editor/draft';
 	import {
 		MAX_FONT_SIZE,
 		MIN_FONT_SIZE,
@@ -138,6 +147,11 @@
 	let historyIndex = $state(-1);
 	let restoringHistory = false;
 	let dirty = $state(false);
+	// Every user change bumps the revision; a save only clears `dirty` when
+	// nothing changed while the request was in flight.
+	let revision = 0;
+	let saveInFlight: Promise<string | null> | null = null;
+	let pendingDraft = $state<StoredDraft | null>(null);
 	let layers = $state<Array<{ index: number; label: string }>>([]);
 	let selectedKind = $state<'textbox' | null>(null);
 	let textFont = $state<FontId>(DEFAULT_FONT);
@@ -202,10 +216,58 @@
 		if (!canvas || restoringHistory) return;
 		const json = JSON.stringify(canvas.toObject(['id']));
 		if (historyIndex >= 0 && history[historyIndex] === json) return;
+		// The first snapshot is the opened state, not a change.
+		const initial = historyIndex < 0;
 		history = [...history.slice(0, historyIndex + 1), json].slice(-50);
 		historyIndex = history.length - 1;
-		dirty = true;
 		refreshLayers();
+		if (!initial) markChanged();
+	}
+
+	function browserStorage(): Storage | null {
+		try {
+			return localStorage;
+		} catch {
+			return null;
+		}
+	}
+
+	function localKey(id: string | null = designId): string {
+		return draftKey(product.id, area?.id ?? '', id);
+	}
+
+	function markChanged(): void {
+		revision += 1;
+		dirty = true;
+		pendingDraft = null;
+		const payload = canvasPayload();
+		if (!payload || !area) return;
+		if (payload.objects.length === 0) clearDraft(browserStorage(), localKey());
+		else writeDraft(browserStorage(), localKey(), { savedAt: Date.now(), printAreaId: area.id, canvas: payload });
+	}
+
+	async function restoreDraft(): Promise<void> {
+		const draft = pendingDraft;
+		pendingDraft = null;
+		if (!draft || !canvas) return;
+		const source = draft.canvas as unknown as DesignCanvas;
+		await loadFonts(fontsInCanvas(source.objects));
+		restoringHistory = true;
+		try {
+			await canvas.loadFromJSON(normalizeCanvas(source));
+		} finally {
+			restoringHistory = false;
+		}
+		canvas.backgroundColor = stageBackground();
+		canvas.requestRenderAll();
+		isEmpty = canvas.getObjects().length === 0;
+		capture();
+		message = 'Незбережені зміни відновлено';
+	}
+
+	function discardDraft(): void {
+		pendingDraft = null;
+		clearDraft(browserStorage(), localKey());
 	}
 
 	function scheduleCapture(): void {
@@ -221,7 +283,9 @@
 			canvas.backgroundColor = stageBackground();
 			canvas.requestRenderAll();
 			historyIndex = index;
+			isEmpty = canvas.getObjects().length === 0;
 			refreshLayers();
+			markChanged();
 			updateQuality();
 			syncTextStyle();
 		} finally {
@@ -339,6 +403,17 @@
 		updateQuality();
 		syncTextStyle();
 	}
+
+	// Unsaved changes: the browser's own dialog on reload or close, a confirm on in-app links.
+	beforeNavigate(({ cancel, willUnload, to }) => {
+		if (!dirty) return;
+		if (willUnload) {
+			cancel();
+			return;
+		}
+		if (to?.url.pathname === location.pathname) return;
+		if (!confirm('Зміни макета ще не збережені в профілі. Вийти з конструктора?')) cancel();
+	});
 
 	onMount(() => {
 		if (!area || !canvasEl) return;
@@ -524,9 +599,18 @@
 			ready = true;
 			refreshLayers();
 			capture();
+			// A backup newer than the last server save: offer it instead of applying silently.
+			const backup = readDraft(browserStorage(), localKey(), area.id, Date.now());
+			if (backup && JSON.stringify(backup.canvas.objects) !== JSON.stringify(canvasPayload()?.objects)) {
+				pendingDraft = backup;
+			}
+			// FR-17: a signed-in user's draft is saved every 30 s, the first time included.
 			autosaveTimer = setInterval(() => {
-				if (designId && dirty && !saving) void saveDesign();
-			}, 30_000);
+				const objectCount = canvas?.getObjects().length ?? 0;
+				if (shouldAutosave({ signedIn: !!session.user, dirty, saving, objectCount })) {
+					void saveDesign(true);
+				}
+			}, AUTOSAVE_INTERVAL_MS);
 		})();
 
 		return () => {
@@ -684,20 +768,38 @@
 		};
 	}
 
-	async function saveDesign(): Promise<string | null> {
+	/** Concurrent calls (autosave and a click) share one request, so no second draft is created. */
+	function saveDesign(auto = false): Promise<string | null> {
+		saveInFlight ??= persist(auto).finally(() => {
+			saveInFlight = null;
+		});
+		return saveInFlight;
+	}
+
+	function rememberDesignInUrl(id: string): void {
+		// A reload then reopens the server draft instead of an empty canvas.
+		const url = new URL(location.href);
+		url.searchParams.set('design', id);
+		void goto(url, { replace: true, shallow: true }).catch(() => {
+			// The local backup still covers a reload.
+		});
+	}
+
+	async function persist(auto: boolean): Promise<string | null> {
 		if (!canvas || !area) return null;
 		await restoreSession();
 		if (!session.user) {
-			savedMessage = 'Увійдіть, щоб зберегти макет';
+			if (!auto) savedMessage = 'Увійдіть, щоб зберегти макет';
 			return null;
 		}
 		if (canvas.getObjects().length === 0) {
-			savedMessage = 'Додайте хоча б один об’єкт на макет';
+			if (!auto) savedMessage = 'Додайте хоча б один об’єкт на макет';
 			return null;
 		}
 
 		saving = true;
-		savedMessage = '';
+		if (!auto) savedMessage = '';
+		const startRevision = revision;
 		try {
 			const payload = canvasPayload();
 			if (!payload) throw new Error('no canvas');
@@ -717,13 +819,16 @@
 					})
 				});
 				designId = design.id;
+				rememberDesignInUrl(design.id);
 			}
-			dirty = false;
-			savedMessage = 'Макет збережено';
+			dirty = revision !== startRevision;
+			if (!dirty) clearDraft(browserStorage(), localKey(null), localKey());
+			const time = new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+			savedMessage = auto ? `Автозбережено о ${time}` : 'Макет збережено';
 			return designId;
 		} catch (cause) {
-			savedMessage =
-				cause instanceof ApiError ? saveErrorMessage(cause) : 'Не вдалося зберегти макет';
+			const reason = cause instanceof ApiError ? saveErrorMessage(cause) : 'Не вдалося зберегти макет';
+			savedMessage = auto ? `Автозбереження не вдалося. ${reason}` : reason;
 			return null;
 		} finally {
 			saving = false;
@@ -733,7 +838,9 @@
 	async function saveAndAdd(sample = false) {
 		refreshLayers();
 		if (cartBlocked) return;
-		const id = await saveDesign();
+		let id = await saveDesign();
+		// An autosave may have been in flight with an older canvas.
+		if (id && dirty) id = await saveDesign();
 		if (!id || !data.variant) return;
 		cart.add({
 			productId: product.id,
@@ -796,6 +903,16 @@
 	{#if !area}
 		<p role="alert">Для цього товару ще не налаштована зона друку.</p>
 	{:else}
+		{#if pendingDraft}
+			<div class="restore" role="status">
+				<p>
+					Є незбережені зміни від
+					{new Date(pendingDraft.savedAt).toLocaleString('uk-UA', { dateStyle: 'short', timeStyle: 'short' })}.
+				</p>
+				<button type="button" onclick={() => void restoreDraft()}>Відновити</button>
+				<button type="button" class="secondary" onclick={discardDraft}>Відкинути</button>
+			</div>
+		{/if}
 		<div class="layout" style:--sticky-top="{stickyTop}px">
 			<div class="tools" id="editor-tools" class:collapsed={!toolsOpen}>
 				<button
@@ -946,7 +1063,11 @@
 					</p>
 				{/if}
 				{#if savedMessage}<p class="message" role="status">{savedMessage}</p>{/if}
-				{#if designId}<p class="hint">Чернетка збережена · можна оформити замовлення</p>{/if}
+				{#if designId}
+					<p class="hint">Чернетка збережена · можна оформити замовлення</p>
+				{:else if ready && session.restored && !session.user}
+					<p class="hint">Зміни зберігаються лише в цьому браузері. Увійдіть, щоб зберегти макет у профілі.</p>
+				{/if}
 				<p class="message" role="status" aria-live="polite">{message}</p>
 				{#if quality}
 					<p class="quality {quality.level}" aria-live="polite">
@@ -1309,6 +1430,22 @@
 		height: 100%;
 		opacity: 0;
 		cursor: pointer;
+	}
+
+	.restore {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 1rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--accent);
+		border-radius: var(--radius-md);
+	}
+
+	.restore p {
+		flex: 1 1 14rem;
+		margin: 0;
 	}
 
 	.layers {
