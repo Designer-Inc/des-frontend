@@ -5,8 +5,10 @@
 	import { BLOCKING_WARNINGS, cartItemPayload, cartKey, cartSignature, normalizeQuantity, type CartQuote } from '#lib/cart';
 	import { cart } from '#lib/cart.svelte';
 	import PersonalizationPanel from '#lib/components/PersonalizationPanel.svelte';
+	import { quoteDiscountBadge } from '#lib/holiday-discount';
 
 	let quote = $state<CartQuote | null>(null);
+	const discountBadge = $derived(quoteDiscountBadge(quote, new Date()));
 	let loading = $state(false);
 	let error = $state<ApiError | null>(null);
 	let signature = '';
@@ -173,6 +175,7 @@
 						{#if error.requestId}<span class="meta">Запит: {error.requestId}</span>{/if}
 					</p>
 				{:else if quote}
+					{#if discountBadge}<span class="badge badge-accent">{discountBadge}</span>{/if}
 					<dl class="totals">
 						<dt>Товари ({cart.count})</dt>
 						<dd>{formatPrice(quote.subtotalMinor, quote.currency)}</dd>
