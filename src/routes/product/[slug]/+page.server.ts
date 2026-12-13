@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { productPath } from '#lib/catalog';
 import type { DesignList } from '#lib/designs';
+import type { HolidayDiscount } from '#lib/holiday-discount';
 import { apiFetch } from '#lib/server/api';
 import { loadProductById, loadProductBySlug } from '#lib/server/catalog';
 import type { PageServerLoad } from './$types';
@@ -23,13 +24,18 @@ export const load: PageServerLoad = async (event) => {
 
 	event.setHeaders({ 'cache-control': 'public, max-age=60, s-maxage=300' });
 
-	const designsRes = await apiFetch(
-		event,
-		`/designs?productId=${encodeURIComponent(product.id)}&limit=6&sort=popular`
-	);
+	const [designsRes, configRes] = await Promise.all([
+		apiFetch(event, `/designs?productId=${encodeURIComponent(product.id)}&limit=6&sort=popular`),
+		apiFetch(event, '/config').catch(() => null)
+	]);
 	const designs = designsRes.ok
 		? ((await designsRes.json()) as DesignList)
 		: { items: [], page: 1, limit: 6, total: 0, hasMore: false };
 
-	return { product, designs };
+	const holidayDiscount = configRes?.ok
+		? ((await configRes.json().catch(() => ({}))) as { holiday?: { discount?: HolidayDiscount | null } })
+				.holiday?.discount ?? null
+		: null;
+
+	return { product, designs, holidayDiscount };
 };

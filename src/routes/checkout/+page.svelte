@@ -17,6 +17,7 @@
 		type Payment
 	} from '#lib/orders';
 	import { restoreSession, session } from '#lib/session.svelte';
+	import { quoteDiscountBadge } from '#lib/holiday-discount';
 
 	const DISCLAIMER_VERSION = '2026-11-01';
 
@@ -28,6 +29,7 @@
 	const estimateText = $derived(deliveryEstimateText(quote, newYearDeadline));
 	let quoteError = $state<string | null>(null);
 	let loadingQuote = $state(false);
+	const discountBadge = $derived(quoteDiscountBadge(quote, new Date()));
 	let pending = $state(false);
 	let error = $state<string | null>(null);
 	let errorCode = $state<string | null>(null);
@@ -493,6 +495,7 @@
 					{:else if quoteError}
 						<p class="notice notice-error" role="alert">{quoteError}</p>
 					{:else if quote}
+						{#if discountBadge}<span class="badge badge-accent">{discountBadge}</span>{/if}
 						<dl class="totals">
 							<dt>Товари ({cart.count})</dt>
 							<dd>{formatPrice(quote.subtotalMinor, quote.currency)}</dd>

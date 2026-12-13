@@ -9,6 +9,7 @@
 	import { printAreaName, productName, variantLabel } from '#lib/i18n-catalog';
 	import { jsonLdScript } from '#lib/seo';
 	import { activeVariants, defaultVariant, isInStock } from '#lib/variants';
+	import { productDiscountBadge } from '#lib/holiday-discount';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -17,6 +18,9 @@
 	const name = $derived(productName(product));
 	const variants = $derived(activeVariants(product.variants));
 	const designs = $derived(data.designs as DesignList);
+	const discountBadge = $derived(
+		productDiscountBadge(data.holidayDiscount, product.discountTiers, new Date())
+	);
 
 	function designArt(design: DesignSummary): string {
 		return design.baseProduct ? productArt(design.baseProduct) : productArt(product);
@@ -172,6 +176,9 @@
 
 			{#if product.description}
 				<p class="muted">{product.description}</p>
+			{/if}
+			{#if discountBadge}
+				<span class="badge badge-accent">{discountBadge}</span>
 			{/if}
 
 			{#if variants.length > 0}

@@ -147,6 +147,8 @@ export interface CartQuote extends DeliveryEstimate {
 	lines: CartLineQuote[];
 	subtotalMinor: number;
 	discountMinor: number;
+	/** ISO end of a time-boxed (holiday) discount applied to this quote; absent on older backends. */
+	discountEndsAt?: string | null;
 	deliveryMinor: number;
 	totalMinor: number;
 	warnings: CartWarning[];
