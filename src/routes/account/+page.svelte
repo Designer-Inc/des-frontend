@@ -153,7 +153,7 @@
 							{uploading ? 'Завантажуємо…' : 'Змінити аватар'}
 							<input
 								type="file"
-								accept="image/png,image/jpeg,image/webp"
+								accept="image/png,image/jpeg"
 								hidden
 								disabled={uploading}
 								onchange={(event) => void uploadAvatar(event)}
