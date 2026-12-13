@@ -191,7 +191,7 @@ export interface AdminOrder extends Order {
 export interface AdminOrderList extends OrderList {}
 
 export const ADMIN_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-	pending_payment: ['paid', 'cancelled'],
+	pending_payment: ['cancelled'],
 	paid: ['on_moderation', 'in_production', 'refunded'],
 	on_moderation: ['in_production', 'refunded'],
 	in_production: ['ready_to_ship', 'refunded'],
