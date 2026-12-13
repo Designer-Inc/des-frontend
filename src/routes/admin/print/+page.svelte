@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, apiBlob } from '#lib/api';
+	import { fileIdFromUrl } from '#lib/catalog-admin';
 	import {
 		GROUP_BY_LABELS,
 		PRINT_JOB_LABELS,
@@ -165,7 +166,9 @@
 		busyId = item.orderItemId;
 		error = null;
 		try {
-			const blob = await apiBlob(`/files/${file.id}`);
+			const fileId = fileIdFromUrl(file.fileUrl);
+			if (!fileId) throw new Error('Немає файлу для завантаження');
+			const blob = await apiBlob(`/files/${fileId}`);
 			const url = URL.createObjectURL(blob);
 			const link = document.createElement('a');
 			link.href = url;
