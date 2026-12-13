@@ -22,7 +22,7 @@
 	<div class="container">
 		<section class="hero" aria-labelledby="hero-title">
 			<div>
-				<span class="badge" style="background: rgb(38 38 38 / 12%); color: #262626">
+				<span class="badge badge-on-accent">
 					Друк на вимогу
 				</span>
 				<h1 id="hero-title">Створи річ зі своїм принтом</h1>

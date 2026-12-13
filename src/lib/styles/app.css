@@ -34,6 +34,7 @@
 	--container: 1200px;
 	--media: #55524b;
 	--shadow: 0 24px 80px rgb(0 0 0 / 28%);
+	--badge-on-accent-bg: rgb(38 38 38 / 12%);
 	color-scheme: dark;
 }
 
@@ -466,6 +467,11 @@ h2 {
 
 .badge-accent {
 	background: var(--accent);
+	color: var(--accent-text);
+}
+
+.badge-on-accent {
+	background: var(--badge-on-accent-bg);
 	color: var(--accent-text);
 }
 

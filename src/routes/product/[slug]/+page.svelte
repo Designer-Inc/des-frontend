@@ -35,6 +35,15 @@
 	);
 	const canonicalUrl = $derived(new URL(productPath(product), page.url.origin).href);
 	const artUrl = $derived(new URL(art, page.url.origin).href);
+	// Link previews use the default variant's mockup, not the one picked on the page.
+	const ogImageUrl = $derived(
+		new URL(product.coverImageUrl ?? productArt(product), page.url.origin).href
+	);
+	const ogTitle = $derived(`${product.name} — Дизайнер`);
+	const description = $derived(
+		product.description ??
+			`${product.name} з власним принтом: створіть дизайн у конструкторі й замовте друк з доставкою Новою Поштою.`
+	);
 	const breadcrumbs = $derived([
 		{
 			'@type': 'ListItem',
@@ -131,8 +140,16 @@
 	<title>{product.name} — Дизайнер</title>
 	{#if product.description}
 		<meta name="description" content={product.description} />
+	{:else}
+		<meta name="description" content={description} />
 	{/if}
 	<link rel="canonical" href={canonicalUrl} />
+	<meta property="og:type" content="product" />
+	<meta property="og:site_name" content="Дизайнер" />
+	<meta property="og:title" content={ogTitle} />
+	<meta property="og:description" content={description} />
+	<meta property="og:url" content={canonicalUrl} />
+	<meta property="og:image" content={ogImageUrl} />
 	{@html schema}
 </svelte:head>
 
