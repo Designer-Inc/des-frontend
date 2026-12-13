@@ -34,8 +34,10 @@ export function normalizeQuantity(quantity: number): number {
 	return Math.min(MAX_QUANTITY, Math.max(1, value));
 }
 
-export function cartKey(item: Pick<CartItem, 'productId' | 'variantId' | 'designId'>): string {
-	return `${item.productId}:${item.variantId}:${item.designId ?? ''}`;
+export function cartKey(
+	item: Pick<CartItem, 'productId' | 'variantId' | 'designId' | 'isSample'>
+): string {
+	return `${item.productId}:${item.variantId}:${item.designId ?? ''}${item.isSample ? ':sample' : ''}`;
 }
 
 /** Тіло рядка для `/cart/quote` і `/orders`: персоналізація йде лише разом зі списком. */
