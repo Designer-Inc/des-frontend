@@ -76,7 +76,8 @@ async function send<T>(path: string, init: RequestInit, retry: boolean): Promise
 		return undefined as T;
 	}
 
-	return (await response.json()) as T;
+	const text = await response.text();
+	return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
