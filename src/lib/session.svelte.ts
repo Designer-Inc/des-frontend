@@ -1,5 +1,6 @@
 import { api, refreshAccessToken, setAccessToken } from "#lib/api";
 import type { AuthResponse, RegisterInput, RegisterResponse, User } from "#lib/auth";
+import { shouldTryRefresh, WAS_LOGGED_IN_KEY } from "#lib/session-hint";
 
 let user = $state<User | null>(null);
 let restored = $state(false);
@@ -21,14 +22,40 @@ export function updateSessionUser(next: User | null): void {
 	user = next;
 }
 
+function rememberLogin(value: boolean): void {
+	if (typeof localStorage === "undefined") return;
+	try {
+		if (value) localStorage.setItem(WAS_LOGGED_IN_KEY, "1");
+		else localStorage.removeItem(WAS_LOGGED_IN_KEY);
+	} catch {
+		// Storage can be blocked (private mode); the hint cookie still works.
+	}
+}
+
+function wasLoggedIn(): boolean {
+	try {
+		return typeof localStorage !== "undefined" && localStorage.getItem(WAS_LOGGED_IN_KEY) === "1";
+	} catch {
+		return false;
+	}
+}
+
 export async function restoreSession(): Promise<void> {
 	if (restored) {
 		return;
 	}
 
 	try {
+		const cookies = typeof document === "undefined" ? "" : document.cookie;
+		if (!shouldTryRefresh(cookies, wasLoggedIn())) {
+			user = null;
+			return;
+		}
 		if (await refreshAccessToken()) {
 			user = await api<User>("/auth/me");
+			rememberLogin(true);
+		} else {
+			rememberLogin(false);
 		}
 	} catch {
 		user = null;
@@ -46,6 +73,7 @@ export async function login(email: string, password: string): Promise<AuthRespon
 	setAccessToken(result.accessToken);
 	user = result.user;
 	restored = true;
+	rememberLogin(true);
 
 	return result;
 }
@@ -59,6 +87,7 @@ export async function loginWithGoogle(idToken: string): Promise<AuthResponse> {
 	setAccessToken(result.accessToken);
 	user = result.user;
 	restored = true;
+	rememberLogin(true);
 
 	return result;
 }
@@ -72,6 +101,7 @@ export async function register(input: RegisterInput): Promise<RegisterResponse> 
 	if (result.accessToken) {
 		setAccessToken(result.accessToken);
 		user = result.user;
+		rememberLogin(true);
 	}
 	restored = true;
 
@@ -84,5 +114,6 @@ export async function logout(): Promise<void> {
 	} finally {
 		setAccessToken(null);
 		user = null;
+		rememberLogin(false);
 	}
 }

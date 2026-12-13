@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { catalogPath, formatPrice, productPath, type Category } from '#lib/catalog';
 	import { productArt } from '#lib/product-art';
+	import { productName } from '#lib/i18n-catalog';
 	import { jsonLdScript } from '#lib/seo';
 	import type { PageData } from './$types';
 
@@ -20,7 +21,7 @@
 				'@type': 'ListItem',
 				position: index + 1,
 				url: new URL(productPath(product), page.url.origin).href,
-				name: product.name
+				name: productName(product)
 			}))
 		})
 	);
@@ -138,7 +139,7 @@
 								<div class="product-card-media">
 									<img
 										src={product.coverImageUrl ?? productArt(product)}
-										alt={product.name}
+										alt={productName(product)}
 										loading="lazy"
 										width="600"
 										height="600"
@@ -148,7 +149,7 @@
 									{#if product.category}
 										<span class="product-card-category">{product.category.name}</span>
 									{/if}
-									<span class="product-card-name">{product.name}</span>
+									<span class="product-card-name">{productName(product)}</span>
 									<span class="product-card-price">
 										{formatPrice(product.basePriceMinor, product.currency)}
 									</span>

@@ -7,11 +7,15 @@
 	import DesignPreview from '#lib/components/DesignPreview.svelte';
 	import {
 		canvasSize,
+		hasCalibratedMockup,
 		normalizeCanvas,
+		printPlacement,
 		type DesignCanvas
 	} from '#lib/design-preview';
 	import { productArt, variantArt } from '#lib/product-art';
+	import { colorName, productName, sizeName, variantLabel } from '#lib/i18n-catalog';
 	import { restoreSession, session } from '#lib/session.svelte';
+	import { tick } from 'svelte';
 	import type { Canvas, FabricImage, FabricObject } from 'fabric';
 	import { ARTWORK_ACCEPT, ARTWORK_ERRORS, checkArtwork } from '#lib/editor/artwork';
 	import { clampShift, isInside, pxToMm } from '#lib/editor/bounds';
@@ -50,10 +54,12 @@
 	let { data }: { data: PageData } = $props();
 
 	const product = $derived(data.product);
+	const name = $derived(productName(product));
 	const area = $derived(data.printArea);
 
 	let canvasEl: HTMLCanvasElement | undefined = $state();
 	let stageEl: HTMLDivElement | undefined = $state();
+	let zoneEl: HTMLDivElement | undefined = $state();
 	let fileInput: HTMLInputElement | undefined = $state();
 
 	let fabric: typeof import('fabric') | undefined;
@@ -78,6 +84,27 @@
 		data.variant ? variantArt(product, data.variant.colorName) : productArt(product)
 	);
 	let quality = $state<{ dpi: number; level: DpiLevel } | null>(null);
+	// The mockup is only a visual underlay: canvas coordinates stay in print-area
+	// pixels (ADR-0004) and the saved design never includes it.
+	let onProduct = $state(true);
+	const calibrated = $derived(hasCalibratedMockup(product.slug));
+	const underlay = $derived(onProduct && calibrated);
+	const placement = $derived(printPlacement(product.slug));
+	let toolsOpen = $state(true);
+	let stickyTop = $state(0);
+	let fitView: (() => void) | undefined;
+
+	function stageBackground(): string {
+		return underlay ? 'transparent' : (data.variant?.colorHex ?? '#ffffff');
+	}
+
+	$effect(() => {
+		void underlay;
+		if (!canvas) return;
+		canvas.backgroundColor = stageBackground();
+		canvas.requestRenderAll();
+		void tick().then(() => fitView?.());
+	});
 	let history = $state<string[]>([]);
 	let historyIndex = $state(-1);
 	let restoringHistory = false;
@@ -155,7 +182,7 @@
 		restoringHistory = true;
 		try {
 			await canvas.loadFromJSON(JSON.parse(history[index]));
-			canvas.backgroundColor = data.variant?.colorHex ?? '#ffffff';
+			canvas.backgroundColor = stageBackground();
 			canvas.requestRenderAll();
 			historyIndex = index;
 			refreshLayers();
@@ -262,7 +289,7 @@
 			canvas = new fabric.Canvas(canvasEl, {
 				width,
 				height,
-				backgroundColor: data.variant?.colorHex ?? '#ffffff',
+				backgroundColor: stageBackground(),
 				preserveObjectStacking: true
 			});
 
@@ -336,14 +363,24 @@
 			canvas.on('text:changed', scheduleCapture);
 
 			// Scale the view to the available space; object coordinates stay in canvas px.
+			// On the mockup the zone's width comes from the placement, so the canvas fills it.
+			const compact = matchMedia('(max-width: 900px)');
+			const header = document.querySelector<HTMLElement>('.site-header');
 			const fit = () => {
-				if (!canvas || !stageEl) return;
-				const scale = Math.min(1, stageEl.clientWidth / width, (window.innerHeight * 0.75) / height);
+				stickyTop = header?.offsetHeight ?? 0;
+				if (!canvas || !zoneEl) return;
+				const maxHeight = window.innerHeight * (compact.matches ? 0.4 : 0.75);
+				const scale = underlay
+					? zoneEl.clientWidth / width
+					: Math.min(1, zoneEl.clientWidth / width, maxHeight / height);
+				if (!scale) return;
 				canvas.setDimensions({ width: width * scale, height: height * scale });
 				canvas.setZoom(scale);
 			};
+			fitView = fit;
 			observer = new ResizeObserver(fit);
 			if (stageEl) observer.observe(stageEl);
+			if (header) observer.observe(header);
 			fit();
 
 			if (opened?.canvas) {
@@ -351,7 +388,7 @@
 				await canvas.loadFromJSON(normalizeCanvas(opened.canvas));
 				restoringHistory = false;
 				if (disposed) return;
-				canvas.backgroundColor = data.variant?.colorHex ?? '#ffffff';
+				canvas.backgroundColor = stageBackground();
 				canvas.requestRenderAll();
 				designId = opened.id;
 				savedMessage = `Відкрито «${opened.title ?? 'макет'}»`;
@@ -538,7 +575,7 @@
 					body: JSON.stringify({
 						baseProductId: product.id,
 						printAreaId: area.id,
-						title: `Макет ${product.name}`,
+						title: `Макет ${name}`,
 						canvas: payload
 					})
 				});
@@ -565,8 +602,8 @@
 			designId: id,
 			quantity: 1,
 			isSample: sample,
-			productName: product.name,
-			variantName: `${data.variant.colorName} / ${data.variant.size}`,
+			productName: name,
+			variantName: variantLabel(data.variant),
 			unitPriceMinor: product.basePriceMinor + data.variant.priceDeltaMinor,
 			currency: product.currency,
 			imageUrl: variantArt(product, data.variant.colorName)
@@ -606,22 +643,31 @@
 </script>
 
 <svelte:head>
-	<title>Конструктор — {product.name} — Дизайнер</title>
+	<title>Конструктор — {name} — Дизайнер</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <main id="main" class="page">
-	<a class="btn btn-ghost btn-sm" href={productPath(product)}>← {product.name}</a>
+	<a class="btn btn-ghost btn-sm" href={productPath(product)}>← {name}</a>
 	<h1>Конструктор</h1>
 	{#if data.variant}
-		<p class="variant">{data.variant.colorName}, {data.variant.size}</p>
+		<p class="variant">{colorName(data.variant.colorName)}, {sizeName(data.variant.size)}</p>
 	{/if}
 
 	{#if !area}
 		<p role="alert">Для цього товару ще не налаштована зона друку.</p>
 	{:else}
-		<div class="layout">
-			<div class="tools">
+		<div class="layout" style:--sticky-top="{stickyTop}px">
+			<div class="tools" id="editor-tools" class:collapsed={!toolsOpen}>
+				<button
+					type="button"
+					class="secondary tools-toggle"
+					aria-expanded={toolsOpen}
+					aria-controls="editor-tools"
+					onclick={() => (toolsOpen = !toolsOpen)}
+				>
+					{toolsOpen ? 'Сховати інструменти ▴' : 'Інструменти ▾'}
+				</button>
 				<input
 					bind:this={fileInput}
 					id="artwork"
@@ -674,9 +720,9 @@
 							</label>
 						</div>
 						<div class="tool-row">
-							<button type="button" class="secondary" onclick={() => applyText({ textAlign: 'left' })}>←</button>
-							<button type="button" class="secondary" onclick={() => applyText({ textAlign: 'center' })}>↔</button>
-							<button type="button" class="secondary" onclick={() => applyText({ textAlign: 'right' })}>→</button>
+							<button type="button" class="secondary" aria-label="Вирівняти ліворуч" aria-pressed={textAlign === 'left'} onclick={() => applyText({ textAlign: 'left' })}>←</button>
+							<button type="button" class="secondary" aria-label="Вирівняти по центру" aria-pressed={textAlign === 'center'} onclick={() => applyText({ textAlign: 'center' })}>↔</button>
+							<button type="button" class="secondary" aria-label="Вирівняти праворуч" aria-pressed={textAlign === 'right'} onclick={() => applyText({ textAlign: 'right' })}>→</button>
 							<button
 								type="button"
 								class="secondary"
@@ -772,7 +818,23 @@
 				ondragover={(event) => event.preventDefault()}
 				ondrop={onDrop}
 			>
-				<canvas bind:this={canvasEl}></canvas>
+				{#if calibrated}
+					<button type="button" class="secondary view-toggle" aria-pressed={onProduct} onclick={() => (onProduct = !onProduct)}>
+						На товарі
+					</button>
+				{/if}
+				<div
+					class="mockup"
+					class:on-product={underlay}
+					style:--x="{placement.x}%"
+					style:--y="{placement.y}%"
+					style:--w="{placement.w}%"
+				>
+					{#if underlay}<img class="mockup-art" src={art} alt="" />{/if}
+					<div class="print-zone" bind:this={zoneEl}>
+						<canvas bind:this={canvasEl}></canvas>
+					</div>
+				</div>
 				{#if !ready}
 					<p class="loading">Завантаження конструктора…</p>
 				{:else if isEmpty}
@@ -808,10 +870,8 @@
 		margin-top: 1rem;
 	}
 
-	@media (max-width: 40rem) {
-		.layout {
-			grid-template-columns: 1fr;
-		}
+	.tools-toggle {
+		display: none;
 	}
 
 	.tools {
@@ -883,13 +943,57 @@
 
 	.stage {
 		position: relative;
-		display: grid;
-		place-items: center;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
 		min-width: 0;
 		background: var(--surface);
 		border: 1px solid var(--divider);
 		border-radius: var(--radius-lg);
 		padding: 1rem;
+	}
+
+	.view-toggle {
+		align-self: flex-end;
+		padding: 0.35rem 0.75rem;
+		font-size: 0.85rem;
+	}
+
+	.view-toggle[aria-pressed='true'] {
+		border-color: var(--accent);
+	}
+
+	.mockup {
+		width: 100%;
+	}
+
+	.print-zone {
+		display: grid;
+		place-items: center;
+	}
+
+	.mockup.on-product {
+		position: relative;
+		width: min(100%, 75vh);
+		aspect-ratio: 1;
+	}
+
+	.mockup-art {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		user-select: none;
+		pointer-events: none;
+	}
+
+	.on-product .print-zone {
+		position: absolute;
+		left: var(--x);
+		top: var(--y);
+		width: var(--w);
+		display: block;
 	}
 
 	.stage :global(.canvas-container) {
@@ -993,5 +1097,32 @@
 		padding: 0.35rem 0.5rem;
 		color: inherit;
 		font: inherit;
+	}
+
+	/* Mobile: the product stays in view while the tools scroll underneath. */
+	@media (max-width: 900px) {
+		.layout {
+			grid-template-columns: 1fr;
+		}
+
+		.stage {
+			order: -1;
+			position: sticky;
+			top: var(--sticky-top, 0);
+			z-index: 5;
+			padding: 0.5rem;
+		}
+
+		.tools-toggle {
+			display: block;
+		}
+
+		.tools.collapsed > :not(.tools-toggle, .message, .quality) {
+			display: none;
+		}
+
+		.mockup.on-product {
+			width: min(100%, 40vh);
+		}
 	}
 </style>

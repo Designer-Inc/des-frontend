@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { localizeVariantName, productName } from '#lib/i18n-catalog';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
 	import { formatPrice } from '#lib/catalog';
@@ -111,12 +112,12 @@
 									aria-hidden="true"
 									class="cart-item-placeholder"
 								>
-									{item.productName.charAt(0)}
+									{productName({ name: item.productName }).charAt(0)}
 								</div>
 							{/if}
 							<div class="cart-item-info">
-								<h2 class="cart-item-title">{item.productName}</h2>
-								<p class="muted small cart-item-variant">{item.variantName}</p>
+								<h2 class="cart-item-title">{productName({ name: item.productName })}</h2>
+								<p class="muted small cart-item-variant">{localizeVariantName(item.variantName)}</p>
 								{#if item.isSample}<span class="badge">Пробний зразок · 1 шт.</span>{/if}
 								<div class="cart-controls">
 									<button

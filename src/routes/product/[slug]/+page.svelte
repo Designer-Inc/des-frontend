@@ -6,6 +6,7 @@
 	import VariantPicker from '#lib/components/VariantPicker.svelte';
 	import { designPath, type DesignList, type DesignSummary } from '#lib/designs';
 	import { productArt, variantArt } from '#lib/product-art';
+	import { printAreaName, productName, variantLabel } from '#lib/i18n-catalog';
 	import { jsonLdScript } from '#lib/seo';
 	import { activeVariants, defaultVariant, isInStock } from '#lib/variants';
 	import { productDiscountBadge } from '#lib/holiday-discount';
@@ -14,6 +15,7 @@
 	let { data }: { data: PageData } = $props();
 
 	const product = $derived(data.product);
+	const name = $derived(productName(product));
 	const variants = $derived(activeVariants(product.variants));
 	const designs = $derived(data.designs as DesignList);
 	const discountBadge = $derived(
@@ -39,6 +41,15 @@
 	);
 	const canonicalUrl = $derived(new URL(productPath(product), page.url.origin).href);
 	const artUrl = $derived(new URL(art, page.url.origin).href);
+	// Link previews use the default variant's mockup, not the one picked on the page.
+	const ogImageUrl = $derived(
+		new URL(product.coverImageUrl ?? productArt(product), page.url.origin).href
+	);
+	const ogTitle = $derived(`${product.name} — Дизайнер`);
+	const description = $derived(
+		product.description ??
+			`${product.name} з власним принтом: створіть дизайн у конструкторі й замовте друк з доставкою Новою Поштою.`
+	);
 	const breadcrumbs = $derived([
 		{
 			'@type': 'ListItem',
@@ -65,7 +76,7 @@
 		{
 			'@type': 'ListItem',
 			position: product.category ? 4 : 3,
-			name: product.name,
+			name,
 			item: canonicalUrl
 		}
 	]);
@@ -75,7 +86,7 @@
 			'@graph': [
 				{
 					'@type': 'Product',
-					name: product.name,
+					name,
 					url: canonicalUrl,
 					image: [artUrl],
 					...(product.description ? { description: product.description } : {}),
@@ -105,8 +116,8 @@
 			productId: product.id,
 			variantId: selected.id,
 			quantity: 1,
-			productName: product.name,
-			variantName: `${selected.colorName} / ${selected.size}`,
+			productName: name,
+			variantName: variantLabel(selected),
 			unitPriceMinor: priceMinor,
 			currency: product.currency,
 			imageUrl: art
@@ -121,8 +132,8 @@
 			variantId: selected.id,
 			quantity: 1,
 			isSample: true,
-			productName: product.name,
-			variantName: `${selected.colorName} / ${selected.size} · зразок`,
+			productName: name,
+			variantName: `${variantLabel(selected)} · зразок`,
 			unitPriceMinor: priceMinor,
 			currency: product.currency,
 			imageUrl: art
@@ -132,11 +143,19 @@
 </script>
 
 <svelte:head>
-	<title>{product.name} — Дизайнер</title>
+	<title>{name} — Дизайнер</title>
 	{#if product.description}
 		<meta name="description" content={product.description} />
+	{:else}
+		<meta name="description" content={description} />
 	{/if}
 	<link rel="canonical" href={canonicalUrl} />
+	<meta property="og:type" content="product" />
+	<meta property="og:site_name" content="Дизайнер" />
+	<meta property="og:title" content={ogTitle} />
+	<meta property="og:description" content={description} />
+	<meta property="og:url" content={canonicalUrl} />
+	<meta property="og:image" content={ogImageUrl} />
 	{@html schema}
 </svelte:head>
 
@@ -145,14 +164,14 @@
 
 	<div class="product-layout">
 		<div class="product-visual">
-			<img src={art} alt={product.name} width="640" height="800" />
+			<img src={art} alt={name} width="640" height="800" />
 		</div>
 
 		<div class="product-info">
 			{#if product.category}
 				<a class="badge" href={categoryPath(product.category)}>{product.category.name}</a>
 			{/if}
-			<h1 style="margin: 0">{product.name}</h1>
+			<h1 style="margin: 0">{name}</h1>
 			<p class="price" style="margin: 0">{formatPrice(priceMinor, product.currency)}</p>
 
 			{#if product.description}
@@ -200,7 +219,7 @@
 					<h2 style="font-size: 1rem; margin-bottom: 0.5rem">Зони друку</h2>
 					<ul class="small muted" style="margin: 0; padding-left: 1.1rem">
 						{#each product.printAreas as area (area.id)}
-							<li>{area.name}: {area.widthMm} × {area.heightMm} мм, мін. {area.minDpi} DPI</li>
+							<li>{printAreaName(area.name)}: {area.widthMm} × {area.heightMm} мм, мін. {area.minDpi} DPI</li>
 						{/each}
 					</ul>
 				</div>
@@ -223,7 +242,7 @@
 						<a class="design-tile" href={designPath(design)}>
 							<DesignPreview
 								canvas={design.canvas}
-								product={design.baseProduct ?? { slug: product.slug, name: product.name }}
+								product={design.baseProduct ?? { slug: product.slug, name }}
 								art={designArt(design)}
 							/>
 							<span>{design.title ?? 'Без назви'}</span>
