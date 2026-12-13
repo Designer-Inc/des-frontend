@@ -40,3 +40,11 @@ test('hasCalibratedMockup is true only for products with a placement', () => {
 	expect(hasCalibratedMockup('unknown-product')).toBe(false);
 	expect(hasCalibratedMockup('toString')).toBe(false);
 });
+
+test('normalizeCanvas stores font ids for text', () => {
+	const objects = normalizeCanvas({
+		...canvas,
+		objects: [{ type: 'textbox', text: 'Рік', fontFamily: 'PT Serif' }]
+	}).objects as Array<Record<string, unknown>>;
+	expect(objects[0].fontFamily).toBe('pt_serif');
+});

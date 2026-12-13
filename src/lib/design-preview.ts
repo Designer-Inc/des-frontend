@@ -1,3 +1,5 @@
+import { withFontIds } from './editor/fonts';
+
 export interface DesignCanvas {
 	widthMm: number;
 	heightMm: number;
@@ -45,7 +47,8 @@ export function canvasSize(canvas: DesignCanvas): { width: number; height: numbe
 }
 
 // Seed designs store rect/circle as {type:"shape", shape:"rect"}; Fabric only
-// knows the native types, so translate before loading.
+// knows the native types, so translate before loading. Text fonts are mapped to
+// the font ids the faces are registered under (older drafts saved "PT Serif").
 export function normalizeCanvas(source: DesignCanvas): Record<string, unknown> {
 	const objects = (source.objects ?? []).map((raw) => {
 		if (raw.type !== 'shape') return raw;
@@ -56,5 +59,5 @@ export function normalizeCanvas(source: DesignCanvas): Record<string, unknown> {
 		}
 		return { ...rest, type: 'rect' };
 	});
-	return { ...source, objects };
+	return { ...source, objects: withFontIds(objects) };
 }

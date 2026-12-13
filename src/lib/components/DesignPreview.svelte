@@ -2,6 +2,7 @@
 	import { productName } from '#lib/i18n-catalog';
 	import type { StaticCanvas } from 'fabric';
 	import { canvasSize, normalizeCanvas, printPlacement, type DesignCanvas } from '#lib/design-preview';
+	import { fontsInCanvas, loadFonts } from '#lib/editor/fonts';
 
 	let {
 		canvas,
@@ -32,7 +33,8 @@
 			try {
 				const fabric = await import('fabric');
 				if (cancelled) return;
-				await document.fonts.ready;
+				await loadFonts(fontsInCanvas(source.objects));
+				if (cancelled) return;
 				(
 					fabric.FabricObject as unknown as { customProperties: string[] }
 				).customProperties = ['fileId'];

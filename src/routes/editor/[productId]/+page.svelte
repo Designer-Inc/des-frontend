@@ -20,6 +20,15 @@
 	import { ARTWORK_ACCEPT, ARTWORK_ERRORS, checkArtwork } from '#lib/editor/artwork';
 	import { clampShift, isInside, pxToMm } from '#lib/editor/bounds';
 	import {
+		DEFAULT_FONT,
+		EDITOR_FONTS,
+		fontId,
+		fontsInCanvas,
+		loadFonts,
+		supportsItalic,
+		type FontId
+	} from '#lib/editor/fonts';
+	import {
 		MIN_DPI,
 		MIN_IMAGE_SIDE_PX,
 		dpiLevel,
@@ -111,7 +120,7 @@
 	let dirty = $state(false);
 	let layers = $state<Array<{ index: number; label: string }>>([]);
 	let selectedKind = $state<'textbox' | null>(null);
-	let textFont = $state('Inter');
+	let textFont = $state<FontId>(DEFAULT_FONT);
 	let textColor = $state('#f2f2f2');
 	let textSize = $state(48);
 	let textAlign = $state<'left' | 'center' | 'right'>('center');
@@ -154,7 +163,7 @@
 			return;
 		}
 		selectedKind = 'textbox';
-		textFont = String((active as unknown as { fontFamily?: string }).fontFamily ?? 'Inter');
+		textFont = fontId((active as unknown as { fontFamily?: string }).fontFamily);
 		textColor = String((active as unknown as { fill?: string }).fill ?? '#f2f2f2');
 		textSize = Number((active as unknown as { fontSize?: number }).fontSize ?? 48);
 		textAlign = (active as unknown as { textAlign?: 'left' | 'center' | 'right' }).textAlign ?? 'center';
@@ -206,6 +215,23 @@
 		const active = canvas.getActiveObject();
 		if (!(active instanceof fabric.Textbox)) return;
 		active.set(patch);
+		canvas.requestRenderAll();
+		syncTextStyle();
+		capture();
+	}
+
+	async function applyFont(id: FontId): Promise<void> {
+		if (!canvas || !fabric) return;
+		const active = canvas.getActiveObject();
+		if (!(active instanceof fabric.Textbox)) return;
+		await loadFonts([id]);
+		// Widths measured with a fallback font are cached per family; drop them.
+		fabric.cache.clearFontCache(id);
+		const patch: Record<string, unknown> = { fontFamily: id };
+		if (!supportsItalic(id)) patch.fontStyle = 'normal';
+		active.set(patch);
+		active.initDimensions();
+		active.setCoords();
 		canvas.requestRenderAll();
 		syncTextStyle();
 		capture();
@@ -267,7 +293,9 @@
 
 			fabric = await import('fabric');
 			if (disposed || !canvasEl) return;
-			await document.fonts.ready;
+			// Text must be measured with the real faces, not a fallback (FR-13b).
+			await loadFonts([DEFAULT_FONT, ...fontsInCanvas(opened?.canvas.objects)]);
+			if (disposed || !canvasEl) return;
 			(fabric.FabricObject as unknown as { customProperties: string[] }).customProperties = [
 				'fileId'
 			];
@@ -515,7 +543,7 @@
 			originX: 'center',
 			originY: 'center',
 			width: width * 0.6,
-			fontFamily: 'Inter',
+			fontFamily: DEFAULT_FONT,
 			fontSize: 48,
 			fill: '#f2f2f2',
 			textAlign: 'center',
@@ -695,12 +723,10 @@
 					<div class="text-panel">
 						<label class="field">
 							Шрифт
-							<select value={textFont} onchange={(event) => applyText({ fontFamily: event.currentTarget.value })}>
-								<option value="Inter">Inter</option>
-								<option value="Montserrat">Montserrat</option>
-								<option value="PT Serif">PT Serif</option>
-								<option value="Bitter">Bitter</option>
-								<option value="Caveat">Caveat</option>
+							<select value={textFont} onchange={(event) => void applyFont(fontId(event.currentTarget.value))}>
+								{#each EDITOR_FONTS as font (font.id)}
+									<option value={font.id}>{font.label}</option>
+								{/each}
 							</select>
 						</label>
 						<div class="tool-row">
@@ -727,6 +753,7 @@
 								type="button"
 								class="secondary"
 								aria-pressed={textBold}
+								aria-label="Жирний"
 								onclick={() => applyText({ fontWeight: textBold ? 'normal' : 'bold' })}
 							>
 								<strong>Ж</strong>
@@ -735,6 +762,9 @@
 								type="button"
 								class="secondary"
 								aria-pressed={textItalic}
+								aria-label="Курсив"
+								title={supportsItalic(textFont) ? 'Курсив' : 'Шрифт Caveat не має курсиву'}
+								disabled={!supportsItalic(textFont)}
 								onclick={() => applyText({ fontStyle: textItalic ? 'normal' : 'italic' })}
 							>
 								<em>К</em>
