@@ -27,12 +27,18 @@ export function invoicePdfPath(invoice: Pick<Invoice, 'id'>): string {
 	return `/invoices/${invoice.id}/pdf`;
 }
 
-/** Відкриває PDF рахунку в новій вкладці; повертає false, якщо браузер заблокував вікно. */
-export function openPdfBlob(blob: Blob): boolean {
+/** Відкриває PDF рахунку в новій вкладці, інакше зберігає його файлом. */
+export function openPdfBlob(blob: Blob, filename = 'invoice.pdf'): void {
 	const url = URL.createObjectURL(blob);
 	const opened = window.open(url, '_blank');
-	if (opened) opened.opener = null;
+	if (opened) {
+		opened.opener = null;
+	} else {
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = filename;
+		link.click();
+	}
 	// Звільняємо памʼять із запасом, щоб вкладка встигла прочитати дані.
 	setTimeout(() => URL.revokeObjectURL(url), 60_000);
-	return opened !== null;
 }
