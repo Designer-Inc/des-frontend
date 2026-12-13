@@ -118,6 +118,7 @@
 	const canSubmit = $derived(
 		ready &&
 			!pending &&
+			createdOrderId === null &&
 			!blocking &&
 			Boolean(session.user) &&
 			cart.items.length > 0 &&
