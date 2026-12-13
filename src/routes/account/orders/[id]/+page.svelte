@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { localizeVariantName, productName } from '#lib/i18n-catalog';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -162,9 +163,9 @@
 						{#each order.items as item (item.id)}
 							<li class="line-item">
 								<div>
-									<strong>{item.productName}</strong>
+									<strong>{productName({ name: item.productName })}</strong>
 									<p class="small muted" style="margin: 0.15rem 0">
-										{item.variantName} · {item.quantity} шт.
+										{localizeVariantName(item.variantName)} · {item.quantity} шт.
 									</p>
 									{#if item.discountPercent > 0}
 										<span class="badge badge-success">Знижка {item.discountPercent}%</span>
