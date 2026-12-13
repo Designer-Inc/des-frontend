@@ -132,9 +132,9 @@
 	const cartBlocked = $derived(printDpi?.level === 'too_low');
 	// The mockup is only a visual underlay: canvas coordinates stay in print-area
 	// pixels (ADR-0004) and the saved design never includes it.
-	// On a phone the print zone on the mockup is about 120 px wide, too small to
-	// grab handles, so start with the flat zone there; "На товарі" switches back.
-	let onProduct = $state(typeof matchMedia === 'undefined' || !matchMedia('(max-width: 900px)').matches);
+	let onProduct = $state(true);
+	// Below this width the zone on the mockup is too small to grab handles.
+	const MIN_MOCKUP_ZONE_PX = 200;
 	const calibrated = $derived(hasCalibratedMockup(product.slug));
 	const underlay = $derived(onProduct && calibrated);
 	const placement = $derived(printPlacement(product.slug));
@@ -604,6 +604,9 @@
 			if (header) observer.observe(header);
 			// The height limit depends on the window height, which ResizeObserver does not see.
 			window.addEventListener('resize', fit);
+			// On a phone (about 120 px) or for a mug the zone on the mockup is tiny:
+			// start with the flat zone there; "На товарі" switches back.
+			if (underlay && zoneEl && zoneEl.clientWidth < MIN_MOCKUP_ZONE_PX) onProduct = false;
 			fit();
 
 			if (opened?.canvas) {
