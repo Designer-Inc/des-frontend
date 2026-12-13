@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
 	dpiLevel,
+	worstDpi,
 	effectiveDpi,
 	isTooSmall,
 	unsafeSvgReason
@@ -58,5 +59,25 @@ describe("svg safety", () => {
 		expect(unsafeSvgReason('<svg><image href="https://example.com/a.png" /></svg>')).toContain(
 			"зовнішнє посилання"
 		);
+	});
+});
+
+describe("worst dpi", () => {
+	it("picks the lowest dpi image", () => {
+		// 1000 px over 300 mm at 2.5 px/mm canvas = 750 canvas px wide.
+		const result = worstDpi(
+			[
+				{ widthPx: 2000, scaleX: 0.1, layer: 0 },
+				{ widthPx: 1000, scaleX: 0.75, layer: 2 }
+			],
+			2.5
+		);
+		expect(result?.layer).toBe(2);
+		expect(result?.dpi).toBeCloseTo(84.67, 1);
+		expect(result?.level).toBe("warning");
+	});
+
+	it("returns null without images", () => {
+		expect(worstDpi([], 2.5)).toBeNull();
 	});
 });
