@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { api } from '#lib/api';
+	import { api, apiBlob } from '#lib/api';
+	import { fileIdFromUrl } from '#lib/catalog-admin';
 	import {
 		GROUP_BY_LABELS,
 		PRINT_JOB_LABELS,
@@ -46,6 +47,8 @@
 	let files = $state<PrintFile[]>([]);
 	let filesLoading = $state(false);
 	let addKind = $state<'direct' | 'mirrored'>('direct');
+	let addName = $state('');
+	let addIndex = $state(0);
 
 	async function load(): Promise<void> {
 		loading = true;
@@ -141,12 +144,39 @@
 			await api<PrintFile>(`/admin/order-items/${item.orderItemId}/print-files`, {
 				method: 'POST',
 				headers: { 'Idempotency-Key': crypto.randomUUID() },
-				body: JSON.stringify({ fileId: uploaded.id, kind: addKind })
+				body: JSON.stringify({
+					fileId: uploaded.id,
+					kind: addKind,
+					personalizedName: addName.trim() || null,
+					personalizationIndex: Number.isInteger(addIndex) && addIndex >= 0 ? addIndex : 0
+				})
 			});
 			notice = `${item.orderNumber}: файл додано`;
+			addName = '';
+			addIndex = 0;
 			await Promise.all([load(), loadFiles(item.orderItemId)]);
 		} catch (cause) {
 			error = errorText(cause, 'Не вдалося додати файл');
+		} finally {
+			busyId = null;
+		}
+	}
+
+	async function openFile(item: PrintQueueItem, file: PrintFile): Promise<void> {
+		busyId = item.orderItemId;
+		error = null;
+		try {
+			const fileId = fileIdFromUrl(file.fileUrl);
+			if (!fileId) throw new Error('Немає файлу для завантаження');
+			const blob = await apiBlob(`/files/${fileId}`);
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = `${item.orderNumber}-${file.kind}-${file.personalizationIndex + 1}`;
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(url), 60_000);
+		} catch (cause) {
+			error = errorText(cause, 'Не вдалося відкрити файл друку');
 		} finally {
 			busyId = null;
 		}
@@ -289,7 +319,11 @@
 														{file.status === 'ready' ? 'Готово' : file.status === 'failed' ? 'Помилка' : 'Очікує'}
 													</span>
 													{#if file.personalizedName}<span>«{file.personalizedName}» #{file.personalizationIndex + 1}</span>{/if}
-													{#if file.fileUrl}<a href={file.fileUrl} target="_blank" rel="noreferrer">Відкрити</a>{/if}
+													{#if file.fileUrl}
+														<button class="btn btn-ghost btn-sm" type="button" disabled={busyId === item.orderItemId} onclick={() => void openFile(item, file)}>
+															Відкрити
+														</button>
+													{/if}
 													{#if file.error}<span class="error small">{file.error}</span>{/if}
 												</li>
 											{/each}
@@ -298,15 +332,23 @@
 
 									<div class="filters-row print-add">
 										<label class="field">
-											Додати файл (PNG)
+											Додати файл (PNG/PDF)
 											<select bind:value={addKind}>
 												<option value="direct">Прямий</option>
 												<option value="mirrored">Дзеркальний</option>
 											</select>
 										</label>
+										<label class="field">
+											Імʼя в тиражі
+											<input bind:value={addName} maxlength="200" placeholder="необовʼязково" />
+										</label>
+										<label class="field">
+											Номер
+											<input bind:value={addIndex} type="number" min="0" step="1" />
+										</label>
 										<label class="btn btn-secondary btn-sm file-pick">
 											Обрати файл
-											<input type="file" accept="image/png" hidden onchange={(event) => void addFile(item, event)} />
+											<input type="file" accept="image/png,application/pdf" hidden onchange={(event) => void addFile(item, event)} />
 										</label>
 									</div>
 								</td>

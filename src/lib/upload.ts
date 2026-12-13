@@ -29,11 +29,23 @@ interface UploadTicket {
 }
 
 /**
+ * Браузер не завжди знає MIME для .ai/.eps: тоді підставляємо PostScript,
+ * а сервер усе одно перевірить вміст за сигнатурою.
+ */
+function uploadMime(file: File): string {
+	if (file.type) return file.type;
+	const extension = file.name.toLowerCase().split('.').pop();
+	if (extension === 'ai' || extension === 'eps') return 'application/postscript';
+	if (extension === 'pdf') return 'application/pdf';
+	return 'application/octet-stream';
+}
+
+/**
  * Трикроковий потік завантаження з контракту: квиток (`POST /uploads`), байти (`PUT uploadUrl`),
  * підтвердження (`POST /uploads/{id}/complete`). Тип вмісту перевіряє сервер за самим файлом.
  */
 export async function uploadFile(file: File, kind: UploadKind): Promise<UploadedFile> {
-	const mimeType = file.type || 'application/octet-stream';
+	const mimeType = uploadMime(file);
 	const ticket = await api<UploadTicket>('/uploads', {
 		method: 'POST',
 		body: JSON.stringify({ kind, filename: file.name, mimeType, sizeBytes: file.size })
