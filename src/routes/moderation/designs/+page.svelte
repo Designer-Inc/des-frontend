@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { productName } from '#lib/i18n-catalog';
 	import { api } from '#lib/api';
 	import Pager from '#lib/components/Pager.svelte';
 	import ReasonForm from '#lib/components/ReasonForm.svelte';
@@ -135,7 +136,7 @@
 						<h2>{design.title ?? 'Без назви'}</h2>
 						<ul class="queue-meta">
 							<li>Автор: {design.author.fullName}</li>
-							<li>Товар: {design.baseProduct.name}</li>
+							<li>Товар: {productName(design.baseProduct)}</li>
 							<li>
 								Версія {design.versionNumber}{design.versionSource === 'order_snapshot' ? ' (знімок замовлення)' : ''}
 							</li>
