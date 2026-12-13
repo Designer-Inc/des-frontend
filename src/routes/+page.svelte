@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { categoryPath, formatPrice, productPath } from '#lib/catalog';
+	import { productArt } from '#lib/product-art';
+	import type { PageData } from './$types';
 	import { PUBLIC_FESTIVE } from '$app/env/public';
 	import NewYearCollection from '#lib/components/NewYearCollection.svelte';
-	import { productArt } from '#lib/product-art';
 	import { isFestive, parseFestiveMode } from '#lib/season';
-	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
