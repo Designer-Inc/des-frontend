@@ -91,7 +91,6 @@
 				<option value="">Усі</option>
 				<option value="active">Активні</option>
 				<option value="blocked">Заблоковані</option>
-				<option value="pending">Очікують підтвердження</option>
 			</select>
 		</label>
 		<button class="btn" type="submit">Застосувати</button>
