@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { PUBLIC_FESTIVE } from '$app/env/public';
-	import { onNavigate } from '$app/navigation';
+	import { goto, onNavigate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { onMount } from 'svelte';
 	import IntroSplash from '#lib/components/IntroSplash.svelte';
@@ -130,7 +130,14 @@
 					</svg>
 					<span>{session.user.fullName}</span>
 				</a>
-				<button class="btn btn-ghost btn-sm" type="button" onclick={() => void logout()}>
+				<button
+					class="btn btn-ghost btn-sm"
+					type="button"
+					onclick={async () => {
+						await logout();
+						await goto('/login');
+					}}
+				>
 					Вийти
 				</button>
 			{:else if session.restored}
