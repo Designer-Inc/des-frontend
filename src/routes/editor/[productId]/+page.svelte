@@ -39,6 +39,7 @@
 		type DpiLevel
 	} from '#lib/editor/print-quality';
 	import { saveErrorMessage } from '#lib/editor/save-errors';
+	import { editorShortcut, isTypingTarget } from '#lib/editor/shortcuts';
 	import {
 		AUTOSAVE_INTERVAL_MS,
 		clearDraft,
@@ -113,6 +114,13 @@
 
 	let pxPerMm = $state(0);
 	let previewOpen = $state(false);
+	let previewEl: HTMLDialogElement | undefined = $state();
+	let previewOpener: HTMLElement | null = null;
+
+	// A modal dialog: Escape closes it, focus stays inside and the page behind is inert.
+	$effect(() => {
+		if (previewEl && !previewEl.open) previewEl.showModal();
+	});
 	let isEmpty = $state(true);
 	let previewCanvas = $state<DesignCanvas | null>(null);
 	const art = $derived(
@@ -124,7 +132,9 @@
 	const cartBlocked = $derived(printDpi?.level === 'too_low');
 	// The mockup is only a visual underlay: canvas coordinates stay in print-area
 	// pixels (ADR-0004) and the saved design never includes it.
-	let onProduct = $state(true);
+	// On a phone the print zone on the mockup is about 120 px wide, too small to
+	// grab handles, so start with the flat zone there; "На товарі" switches back.
+	let onProduct = $state(typeof matchMedia === 'undefined' || !matchMedia('(max-width: 900px)').matches);
 	const calibrated = $derived(hasCalibratedMockup(product.slug));
 	const underlay = $derived(onProduct && calibrated);
 	const placement = $derived(printPlacement(product.slug));
@@ -152,7 +162,7 @@
 	let revision = 0;
 	let saveInFlight: Promise<string | null> | null = null;
 	let pendingDraft = $state<StoredDraft | null>(null);
-	let layers = $state<Array<{ index: number; label: string }>>([]);
+	let layers = $state<Array<{ index: number; label: string; selected: boolean }>>([]);
 	let selectedKind = $state<'textbox' | null>(null);
 	let textFont = $state<FontId>(DEFAULT_FONT);
 	let textColor = $state('#111111');
@@ -190,7 +200,7 @@
 			if (isImage && object.width) images.push({ widthPx: object.width, scaleX: object.scaleX, layer: index });
 			// Numbered so that save and DPI messages ("шар 2") point at a row.
 			const kind = text ? `Текст: ${text.slice(0, 24)}` : isImage ? 'Зображення' : 'Фігура';
-			return { index, label: `${index + 1}. ${kind}` };
+			return { index, label: `${index + 1}. ${kind}`, selected: canvas!.getActiveObjects().includes(object) };
 		});
 		printDpi = worstDpi(images, pxPerMm);
 	}
@@ -449,6 +459,16 @@
 
 			fabric = await import('fabric');
 			if (disposed || !canvasEl) return;
+			// Visible handles that a finger can hit (Fabric's default is a 13 px hollow square).
+			Object.assign(fabric.FabricObject.ownDefaults, {
+				transparentCorners: false,
+				cornerStyle: 'circle',
+				cornerColor: '#ffffff',
+				cornerStrokeColor: '#2563eb',
+				borderColor: '#2563eb',
+				cornerSize: matchMedia('(pointer: coarse)').matches ? 16 : 12,
+				touchCornerSize: 40
+			});
 			// Text must be measured with the real faces, not a fallback (FR-13b).
 			await loadFonts([DEFAULT_FONT, ...fontsInCanvas(opened?.canvas.objects)]);
 			if (disposed || !canvasEl) return;
@@ -582,6 +602,8 @@
 			observer = new ResizeObserver(fit);
 			if (stageEl) observer.observe(stageEl);
 			if (header) observer.observe(header);
+			// The height limit depends on the window height, which ResizeObserver does not see.
+			window.addEventListener('resize', fit);
 			fit();
 
 			if (opened?.canvas) {
@@ -618,7 +640,8 @@
 			clearInterval(autosaveTimer);
 			clearTimeout(snapshotTimer);
 			observer?.disconnect();
-			canvas?.dispose();
+			if (fitView) window.removeEventListener('resize', fitView);
+			void canvas?.dispose();
 		};
 	});
 
@@ -883,10 +906,55 @@
 	function openPreview() {
 		const payload = canvasPayload();
 		if (!payload) return;
+		previewOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		previewCanvas = payload;
 		previewOpen = true;
 	}
+
+	function onPreviewClosed() {
+		previewOpen = false;
+		previewOpener?.focus();
+	}
+
+	function nudge(target: FabricObject, dx: number, dy: number) {
+		if (!canvas) return;
+		target.set({ left: target.left + dx, top: target.top + dy });
+		target.setCoords();
+		const shift = clampShift(target.getBoundingRect(), areaPx.width, areaPx.height);
+		if (shift.dx || shift.dy) {
+			target.set({ left: target.left + shift.dx, top: target.top + shift.dy });
+			target.setCoords();
+		}
+		canvas.requestRenderAll();
+		// Debounced, so holding an arrow key makes one undo step.
+		scheduleCapture();
+	}
+
+	function onKeydown(event: KeyboardEvent) {
+		if (!canvas || !ready || previewOpen) return;
+		const typing =
+			isTypingTarget(event.target as HTMLElement | null) ||
+			isTypingTarget(document.activeElement as HTMLElement | null);
+		const action = editorShortcut(event, typing);
+		if (!action) return;
+		const active = canvas.getActiveObject();
+		if (action.type === 'undo' || action.type === 'redo') {
+			event.preventDefault();
+			if (action.type === 'undo') undo();
+			else redo();
+			return;
+		}
+		if (!active) return;
+		event.preventDefault();
+		if (action.type === 'delete') removeSelected();
+		else if (action.type === 'deselect') {
+			canvas.discardActiveObject();
+			canvas.requestRenderAll();
+		} else nudge(active, action.dx, action.dy);
+	}
 </script>
+
+<svelte:window onkeydown={onKeydown} />
 
 <svelte:head>
 	<title>Конструктор — {name} — Дизайнер</title>
@@ -940,13 +1008,28 @@
 					Додати текст
 				</button>
 				<div class="tool-row">
-					<button type="button" class="secondary" onclick={undo} disabled={historyIndex <= 0}>
+					<button
+						type="button"
+						class="secondary"
+						onclick={undo}
+						disabled={historyIndex <= 0}
+						title="Ctrl+Z"
+						aria-keyshortcuts="Control+Z Meta+Z"
+					>
 						↶ Скасувати
 					</button>
-					<button type="button" class="secondary" onclick={redo} disabled={historyIndex >= history.length - 1}>
+					<button
+						type="button"
+						class="secondary"
+						onclick={redo}
+						disabled={historyIndex >= history.length - 1}
+						title="Ctrl+Y або Ctrl+Shift+Z"
+						aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z"
+					>
 						↷ Повторити
 					</button>
 				</div>
+				<p class="hint">Delete — видалити, стрілки — зсунути (із Shift на 10 px), Esc — зняти виділення</p>
 				{#if selectedKind === 'textbox'}
 					<div class="text-panel">
 						<label class="field">
@@ -1095,7 +1178,12 @@
 						<ul>
 							{#each layers as layer (layer.index)}
 								<li>
-									<button type="button" class="layer-name" onclick={() => selectLayer(layer.index)}>
+									<button
+										type="button"
+										class="layer-name"
+										aria-current={layer.selected ? 'true' : undefined}
+										onclick={() => selectLayer(layer.index)}
+									>
 										{layer.label}
 									</button>
 									<button
@@ -1153,10 +1241,25 @@
 		</div>
 
 		{#if previewOpen && previewCanvas}
-			<dialog open class="preview-dialog" aria-label="Перегляд макета на товарі">
+			<dialog
+				bind:this={previewEl}
+				class="preview-dialog"
+				aria-labelledby="preview-title"
+				onclose={onPreviewClosed}
+				onclick={(event) => {
+					// A click on the backdrop lands on the dialog itself, outside its box.
+					const box = event.currentTarget.getBoundingClientRect();
+					const inside =
+						event.clientX >= box.left &&
+						event.clientX <= box.right &&
+						event.clientY >= box.top &&
+						event.clientY <= box.bottom;
+					if (!inside) previewEl?.close();
+				}}
+			>
 				<div class="preview-head">
-					<h2>Перегляд</h2>
-					<button type="button" class="secondary" onclick={() => (previewOpen = false)}>
+					<h2 id="preview-title">Перегляд на товарі</h2>
+					<button type="button" class="secondary" onclick={() => previewEl?.close()}>
 						Закрити
 					</button>
 				</div>
@@ -1343,7 +1446,14 @@
 		border-radius: var(--radius-lg);
 		background: var(--card);
 		color: inherit;
-		box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
+	}
+
+	.preview-dialog::backdrop {
+		background: rgb(0 0 0 / 55%);
+	}
+
+	.layer-name[aria-current='true'] {
+		border-color: var(--accent);
 	}
 
 	.preview-head {
