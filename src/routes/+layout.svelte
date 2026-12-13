@@ -15,14 +15,14 @@
 	let { children }: LayoutProps = $props();
 
 	const current = $derived(page.url.pathname);
-	const isAdmin = $derived(session.has('admin:orders'));
-	const isModerator = $derived(session.has('moderation:review'));
-	const siteSchema = $derived(jsonLdScript(siteJsonLd(page.url.origin)));
 	const festive = isFestive(new Date(), parseFestiveMode(PUBLIC_FESTIVE));
 	// Snow would get in the way of the editor canvas and the payment form.
 	const showSnow = $derived(
 		festive && !current.startsWith('/editor') && !current.startsWith('/checkout')
 	);
+	const isAdmin = $derived(session.has('admin:orders'));
+	const isModerator = $derived(session.has('moderation:review'));
+	const siteSchema = $derived(jsonLdScript(siteJsonLd(page.url.origin)));
 
 	// Плавний перехід між сторінками через View Transitions API (рекомендований у SvelteKit спосіб).
 	// Без підтримки браузера або при prefers-reduced-motion навігація лишається миттєвою.
