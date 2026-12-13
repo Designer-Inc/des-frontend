@@ -35,3 +35,28 @@ export function unsafeSvgReason(text: string): string | null {
 	const found = UNSAFE_SVG.filter(([pattern]) => pattern.test(text)).map(([, label]) => label);
 	return found.length > 0 ? found.join(", ") : null;
 }
+
+export interface PlacedImage {
+	/** Natural width of the file in px (Fabric `width` of an image). */
+	widthPx: number;
+	scaleX: number;
+}
+
+/**
+ * Lowest effective DPI among the images on the canvas: the one that decides
+ * whether the design can go to the cart (FR-15). `layer` counts from 0.
+ */
+export function worstDpi(
+	images: Array<PlacedImage & { layer: number }>,
+	pxPerMm: number
+): { dpi: number; level: DpiLevel; layer: number } | null {
+	let worst: { dpi: number; level: DpiLevel; layer: number } | null = null;
+	if (pxPerMm <= 0) return null;
+	for (const image of images) {
+		const printedWidthMm = (image.widthPx * Math.abs(image.scaleX)) / pxPerMm;
+		const dpi = effectiveDpi(image.widthPx, printedWidthMm);
+		if (dpi === null) continue;
+		if (!worst || dpi < worst.dpi) worst = { dpi, level: dpiLevel(dpi), layer: image.layer };
+	}
+	return worst;
+}

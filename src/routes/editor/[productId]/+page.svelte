@@ -17,7 +17,7 @@
 	import { restoreSession, session } from '#lib/session.svelte';
 	import { tick } from 'svelte';
 	import type { Canvas, FabricImage, FabricObject } from 'fabric';
-	import { ARTWORK_ACCEPT, ARTWORK_ERRORS, checkArtwork } from '#lib/editor/artwork';
+	import { ARTWORK_ACCEPT, checkArtwork, checkDimensions, readRasterSize } from '#lib/editor/artwork';
 	import { clampShift, isInside, pxToMm } from '#lib/editor/bounds';
 	import {
 		DEFAULT_FONT,
@@ -35,6 +35,7 @@
 		effectiveDpi,
 		isTooSmall,
 		unsafeSvgReason,
+		worstDpi,
 		type DpiLevel
 	} from '#lib/editor/print-quality';
 	import { saveErrorMessage } from '#lib/editor/save-errors';
@@ -109,6 +110,9 @@
 		data.variant ? variantArt(product, data.variant.colorName) : productArt(product)
 	);
 	let quality = $state<{ dpi: number; level: DpiLevel } | null>(null);
+	// Lowest DPI over all images: below 72 the design cannot go to the cart (FR-15).
+	let printDpi = $state<{ dpi: number; level: DpiLevel; layer: number } | null>(null);
+	const cartBlocked = $derived(printDpi?.level === 'too_low');
 	// The mockup is only a visual underlay: canvas coordinates stay in print-area
 	// pixels (ADR-0004) and the saved design never includes it.
 	let onProduct = $state(true);
@@ -164,12 +168,17 @@
 	}
 
 	function refreshLayers(): void {
-		if (!canvas) return;
+		if (!canvas || !fabric) return;
+		const images: Array<{ widthPx: number; scaleX: number; layer: number }> = [];
 		layers = canvas.getObjects().map((object, index) => {
 			const text = (object as unknown as { text?: string }).text;
-			const label = text ? `Текст: ${text.slice(0, 24)}` : object.type === 'image' ? 'Зображення' : 'Фігура';
-			return { index, label };
+			const isImage = object instanceof fabric!.FabricImage;
+			if (isImage && object.width) images.push({ widthPx: object.width, scaleX: object.scaleX, layer: index });
+			// Numbered so that save and DPI messages ("шар 2") point at a row.
+			const kind = text ? `Текст: ${text.slice(0, 24)}` : isImage ? 'Зображення' : 'Фігура';
+			return { index, label: `${index + 1}. ${kind}` };
 		});
+		printDpi = worstDpi(images, pxPerMm);
 	}
 
 	function syncTextStyle(): void {
@@ -555,6 +564,16 @@
 		savedMessage = '';
 
 		try {
+			// Decode PNG/JPEG locally first: a too small picture fails in a moment
+			// instead of after a full upload.
+			if (file.type !== 'image/svg+xml' && !file.name.toLowerCase().endsWith('.svg')) {
+				const size = await readRasterSize(file);
+				const dimensions = checkDimensions(size?.width ?? 0, size?.height ?? 0);
+				if (!dimensions.ok) {
+					message = dimensions.error;
+					return;
+				}
+			}
 			const mimeType =
 				file.type ||
 				(file.name.toLowerCase().endsWith('.png')
@@ -712,6 +731,8 @@
 	}
 
 	async function saveAndAdd(sample = false) {
+		refreshLayers();
+		if (cartBlocked) return;
 		const id = await saveDesign();
 		if (!id || !data.variant) return;
 		cart.add({
@@ -797,7 +818,7 @@
 				<button type="button" onclick={() => fileInput?.click()} disabled={!ready || busy}>
 					{busy ? 'Завантаження…' : 'Завантажити зображення'}
 				</button>
-				<p class="hint">PNG, JPG або SVG, до 20 МБ</p>
+				<p class="hint">PNG, JPG або SVG, до 20 МБ, від {MIN_IMAGE_SIDE_PX}×{MIN_IMAGE_SIDE_PX} px</p>
 				<button type="button" class="secondary" onclick={addText} disabled={!ready || busy}>
 					Додати текст
 				</button>
@@ -901,12 +922,29 @@
 				<button type="button" class="secondary" onclick={openPreview} disabled={!ready || busy}>
 					Перегляд
 				</button>
-				<button type="button" onclick={() => void saveAndAdd()} disabled={!ready || saving || !data.variant}>
+				<button
+					type="button"
+					onclick={() => void saveAndAdd()}
+					disabled={!ready || saving || !data.variant || cartBlocked}
+					aria-describedby={cartBlocked ? 'dpi-block' : undefined}
+				>
 					Додати в кошик
 				</button>
-				<button class="secondary" type="button" onclick={() => void saveAndAdd(true)} disabled={!ready || saving || !data.variant}>
+				<button
+					class="secondary"
+					type="button"
+					onclick={() => void saveAndAdd(true)}
+					disabled={!ready || saving || !data.variant || cartBlocked}
+					aria-describedby={cartBlocked ? 'dpi-block' : undefined}
+				>
 					Замовити зразок
 				</button>
+				{#if cartBlocked && printDpi}
+					<p class="quality too_low" id="dpi-block" role="alert">
+						Шар {printDpi.layer + 1}: {Math.round(printDpi.dpi)} DPI, для друку потрібно від {MIN_DPI} DPI.
+						Зменште зображення або замініть його якіснішим.
+					</p>
+				{/if}
 				{#if savedMessage}<p class="message" role="status">{savedMessage}</p>{/if}
 				{#if designId}<p class="hint">Чернетка збережена · можна оформити замовлення</p>{/if}
 				<p class="message" role="status" aria-live="polite">{message}</p>
