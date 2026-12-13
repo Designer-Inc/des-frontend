@@ -6,6 +6,7 @@
 	import { formatPrice } from '#lib/catalog';
 	import { BLOCKING_WARNINGS, cartItemPayload, cartKey, cartSignature, type CartQuote } from '#lib/cart';
 	import { cart } from '#lib/cart.svelte';
+	import { deliveryEstimateText, resolveDeadline, type HolidayConfig } from '#lib/holiday';
 	import {
 		DEFAULT_DELIVERY_METHODS,
 		type DeliveryCity,
@@ -24,6 +25,8 @@
 	let cities = $state<DeliveryCity[]>([]);
 	let warehouses = $state<DeliveryWarehouse[]>([]);
 	let quote = $state<CartQuote | null>(null);
+	let newYearDeadline = $state<string | null>(null);
+	const estimateText = $derived(deliveryEstimateText(quote, newYearDeadline));
 	let quoteError = $state<string | null>(null);
 	let loadingQuote = $state(false);
 	const discountBadge = $derived(quoteDiscountBadge(quote, new Date()));
@@ -176,10 +179,15 @@
 			email = session.user.email;
 			phone = session.user.phone ?? '';
 
-			const [cityResult, methodResult] = await Promise.allSettled([
+			const [cityResult, methodResult, configResult] = await Promise.allSettled([
 				api<{ items: DeliveryCity[] }>('/delivery/cities?limit=50'),
-				api<{ items: DeliveryMethod[] }>('/delivery/methods')
+				api<{ items: DeliveryMethod[] }>('/delivery/methods'),
+				api<{ holiday?: HolidayConfig }>('/config')
 			]);
+			newYearDeadline = resolveDeadline(
+				configResult.status === 'fulfilled' ? configResult.value.holiday : undefined,
+				new Date()
+			);
 			cities = cityResult.status === 'fulfilled' ? cityResult.value.items : [];
 			if (methodResult.status === 'fulfilled' && methodResult.value.items.length > 0) {
 				methods = methodResult.value.items;
@@ -496,6 +504,9 @@
 							<dt>Доставка</dt>
 							<dd>{cityId && deliveryPointId ? formatPrice(quote.deliveryMinor, quote.currency) : 'оберіть пункт доставки'}</dd>
 						</dl>
+						{#if estimateText}
+							<p class="small muted" style="margin: 0.5rem 0 0">{estimateText}</p>
+						{/if}
 						<div class="total-row">
 							<span>До сплати</span>
 							<strong>{formatPrice(quote.totalMinor, quote.currency)}</strong>
