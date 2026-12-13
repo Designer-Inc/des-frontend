@@ -98,7 +98,7 @@
 		pdfError = null;
 		try {
 			const blob = await apiBlob(invoicePdfPath(order.invoice));
-			if (!openPdfBlob(blob)) pdfError = 'Браузер заблокував нову вкладку: дозвольте спливні вікна для сайту';
+			openPdfBlob(blob, `${order.invoice.number}.pdf`);
 		} catch (cause) {
 			pdfError = cause instanceof ApiError ? cause.message : 'Не вдалося відкрити PDF';
 		} finally {
