@@ -40,7 +40,7 @@ export const cart = {
 		const key = cartKey(item);
 		const existing = items.find((entry) => cartKey(entry) === key);
 		if (existing) {
-			if (!existing.personalization) {
+			if (!existing.personalization && !existing.isSample) {
 				existing.quantity = normalizeQuantity(existing.quantity + item.quantity);
 			}
 		} else {
