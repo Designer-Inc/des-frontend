@@ -111,6 +111,9 @@ export async function register(input: RegisterInput): Promise<RegisterResponse> 
 export async function logout(): Promise<void> {
 	try {
 		await api<void>("/auth/logout", { method: "POST" });
+	} catch (error) {
+		// The local session is cleared below even when the server call fails.
+		console.error("Logout request failed", error);
 	} finally {
 		setAccessToken(null);
 		user = null;
