@@ -79,7 +79,7 @@
 				await goto(`/designs/${copy.id}`);
 			}
 		} catch (cause) {
-			error = cause instanceof ApiError ? cause.message : 'Не вдалося взяти дизайн за основу';
+			actionError = cause instanceof ApiError ? cause.message : 'Не вдалося взяти дизайн за основу';
 		} finally {
 			forking = false;
 		}
@@ -102,7 +102,7 @@
 			reportDetails = '';
 			notice = 'Скаргу надіслано модератору';
 		} catch (cause) {
-			error = cause instanceof ApiError ? cause.message : 'Не вдалося надіслати скаргу';
+			actionError = cause instanceof ApiError ? cause.message : 'Не вдалося надіслати скаргу';
 		} finally {
 			reporting = false;
 		}
@@ -331,6 +331,9 @@
 					</form>
 				{/if}
 
+				{#if actionError && !editable}
+					<p class="notice notice-error" role="alert">{actionError}</p>
+				{/if}
 				{#if notice}
 					<p class="notice" role="status">{notice}</p>
 				{/if}
