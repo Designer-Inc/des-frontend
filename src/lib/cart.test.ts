@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { cartCount, cartKey, normalizeQuantity, parseCart, withPersonalization, type CartItem } from './cart';
+import { cartCount, cartKey, cartSignature, normalizeQuantity, parseCart, withPersonalization, type CartItem } from './cart';
 
 const item: CartItem = {
 	productId: 'd0000000-0000-0000-0000-000000000001',
@@ -54,5 +54,11 @@ describe('cart storage helpers', () => {
 			'f0000000-0000-0000-0000-000000000001'
 		);
 		expect(cartCount([item, { ...item, quantity: 3 }])).toBe(5);
+	});
+
+	it('keeps a sample apart from a regular line', () => {
+		const sample = { ...item, quantity: 1, isSample: true };
+		expect(cartKey(sample)).not.toBe(cartKey(item));
+		expect(cartSignature([sample])).not.toBe(cartSignature([item]));
 	});
 });

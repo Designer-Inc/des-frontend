@@ -62,12 +62,18 @@
 		}
 	});
 
-	function lineFor(item: { productId: string; variantId: string; designId?: string | null }) {
+	function lineFor(item: {
+		productId: string;
+		variantId: string;
+		designId?: string | null;
+		isSample?: boolean;
+	}) {
 		return quote?.lines.find(
 			(line) =>
 				line.productId === item.productId &&
 				line.variantId === item.variantId &&
-				(line.designId ?? null) === (item.designId ?? null)
+				(line.designId ?? null) === (item.designId ?? null) &&
+				line.isSample === Boolean(item.isSample)
 		);
 	}
 </script>
