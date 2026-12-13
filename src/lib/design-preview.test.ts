@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { canvasSize, normalizeCanvas, printPlacement, type DesignCanvas } from './design-preview';
+import {
+	canvasSize,
+	hasCalibratedMockup,
+	normalizeCanvas,
+	printPlacement,
+	type DesignCanvas
+} from './design-preview';
 
 const canvas: DesignCanvas = {
 	widthMm: 300,
@@ -26,4 +32,11 @@ test('normalizeCanvas translates seed shapes to Fabric types', () => {
 test('printPlacement knows product slugs and falls back', () => {
 	expect(printPlacement('classic-mug')).toEqual({ x: 33, y: 46, w: 28 });
 	expect(printPlacement('unknown-product')).toEqual({ x: 30, y: 30, w: 40 });
+});
+
+test('hasCalibratedMockup is true only for products with a placement', () => {
+	expect(hasCalibratedMockup('classic-tshirt')).toBe(true);
+	expect(hasCalibratedMockup('poster-a2')).toBe(true);
+	expect(hasCalibratedMockup('unknown-product')).toBe(false);
+	expect(hasCalibratedMockup('toString')).toBe(false);
 });

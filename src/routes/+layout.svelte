@@ -23,6 +23,13 @@
 	const isAdmin = $derived(session.has('admin:orders'));
 	const isModerator = $derived(session.has('moderation:review'));
 	const siteSchema = $derived(jsonLdScript(siteJsonLd(page.url.origin)));
+	// The product page sets its own Open Graph tags; duplicates would confuse link previews.
+	const ownOpenGraph = $derived(page.route.id === '/product/[slug]');
+	const searchValue = $derived(
+		current.startsWith('/catalog') || current === '/search'
+			? (page.url.searchParams.get('q') ?? '')
+			: ''
+	);
 
 	// Плавний перехід між сторінками через View Transitions API (рекомендований у SvelteKit спосіб).
 	// Без підтримки браузера або при prefers-reduced-motion навігація лишається миттєвою.
@@ -52,6 +59,17 @@
 	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 	<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	{#if !ownOpenGraph}
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Дизайнер" />
+		<meta property="og:title" content="Дизайнер" />
+		<meta
+			property="og:description"
+			content="Створи дизайн, обери товар і замов пілотний зразок зі знижкою"
+		/>
+		<meta property="og:image" content={new URL('/mockups/tshirt.png', page.url.origin).href} />
+	{/if}
+	<meta name="twitter:card" content="summary_large_image" />
 	{@html siteSchema}
 </svelte:head>
 
@@ -95,7 +113,7 @@
 				name="q"
 				type="search"
 				placeholder="Пошук футболок, худі, чашок…"
-				value={current.startsWith('/catalog') ? (page.url.searchParams.get('q') ?? '') : ''}
+				value={searchValue}
 			/>
 		</form>
 
@@ -141,7 +159,7 @@
 			<ul>
 				<li><a href="/catalog">Каталог</a></li>
 				<li><a href="/cart">Кошик</a></li>
-				<li><a href="/account/orders">Замовлення</a></li>
+				<li><a href={session.user ? '/account/orders' : '/login?next=/account/orders'}>Замовлення</a></li>
 			</ul>
 		</div>
 		<div class="footer-column">

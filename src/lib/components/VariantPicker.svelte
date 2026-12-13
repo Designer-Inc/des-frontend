@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ProductVariant } from '#lib/catalog';
 	import { colorOptions, isInStock, sizesForColor } from '#lib/variants';
+	import { colorName, sizeName } from '#lib/i18n-catalog';
 
 	let {
 		variants,
@@ -21,11 +22,11 @@
 </script>
 
 <fieldset>
-	<legend>Колір: <strong>{selected?.colorName ?? '—'}</strong></legend>
+	<legend>Колір: <strong>{selected ? colorName(selected.colorName) : '—'}</strong></legend>
 	<div class="options">
 		{#each colors as color (color.name)}
 			{@const soldOut = !sizesForColor(variants, color.name).some(isInStock)}
-			<label class="swatch" title={soldOut ? `${color.name} — розпродано` : color.name}>
+			<label class="swatch" title={soldOut ? `${colorName(color.name)} — розпродано` : colorName(color.name)}>
 				<input
 					type="radio"
 					name="color"
@@ -34,7 +35,7 @@
 					onchange={() => pickColor(color.name)}
 				/>
 				<span class="chip" class:sold-out={soldOut} style:background={color.hex}></span>
-				<span class="visually-hidden">{color.name}{soldOut ? ', розпродано' : ''}</span>
+				<span class="visually-hidden">{colorName(color.name)}{soldOut ? ', розпродано' : ''}</span>
 			</label>
 		{/each}
 	</div>
@@ -54,7 +55,7 @@
 					disabled={soldOut}
 					onchange={() => (selected = variant)}
 				/>
-				<span>{variant.size}</span>
+				<span>{sizeName(variant.size)}</span>
 				{#if soldOut}<span class="visually-hidden">, розпродано</span>{/if}
 			</label>
 		{/each}

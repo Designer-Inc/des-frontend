@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { localizeVariantName, productName } from '#lib/i18n-catalog';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api';
@@ -479,8 +480,8 @@
 						{#each cart.items as item (cartKey(item))}
 							<li class="line-item">
 								<div>
-									<strong>{item.productName}</strong>
-									<p class="small muted" style="margin: 0">{item.variantName} · {item.quantity} шт.</p>
+									<strong>{productName({ name: item.productName })}</strong>
+									<p class="small muted" style="margin: 0">{localizeVariantName(item.variantName)} · {item.quantity} шт.</p>
 								</div>
 								<span>{formatPrice(item.unitPriceMinor * item.quantity, item.currency)}</span>
 							</li>

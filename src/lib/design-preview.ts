@@ -32,6 +32,11 @@ export function printPlacement(slug: string): Placement {
 	return PLACEMENTS[slug] ?? DEFAULT_PLACEMENT;
 }
 
+/** Only calibrated products get the mockup under the editor canvas; others keep a flat fill. */
+export function hasCalibratedMockup(slug: string): boolean {
+	return Object.hasOwn(PLACEMENTS, slug);
+}
+
 export function canvasSize(canvas: DesignCanvas): { width: number; height: number } {
 	return {
 		width: Math.max(1, Math.round(canvas.widthMm * canvas.pxPerMm)),

@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { categoryPath, formatPrice, productPath } from '#lib/catalog';
 	import { productArt } from '#lib/product-art';
+	import { productName } from '#lib/i18n-catalog';
 	import type { PageData } from './$types';
 	import { PUBLIC_FESTIVE } from '$app/env/public';
 	import NewYearCollection from '#lib/components/NewYearCollection.svelte';
@@ -26,7 +27,7 @@
 	<div class="container">
 		<section class="hero" aria-labelledby="hero-title">
 			<div>
-				<span class="badge" style="background: rgb(38 38 38 / 12%); color: #262626">
+				<span class="badge badge-on-accent">
 					Друк на вимогу
 				</span>
 				<h1 id="hero-title">Створи річ зі своїм принтом</h1>
@@ -89,7 +90,7 @@
 								<div class="product-card-media">
 									<img
 										src={product.coverImageUrl ?? productArt(product)}
-										alt={product.name}
+										alt={productName(product)}
 										loading="lazy"
 										width="600"
 										height="600"
@@ -99,7 +100,7 @@
 									{#if product.category}
 										<span class="product-card-category">{product.category.name}</span>
 									{/if}
-									<span class="product-card-name">{product.name}</span>
+									<span class="product-card-name">{productName(product)}</span>
 									<span class="product-card-price">
 										{formatPrice(product.basePriceMinor, product.currency)}
 									</span>
