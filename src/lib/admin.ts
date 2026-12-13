@@ -33,7 +33,6 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 
 export const STATUS_LABELS: Record<string, string> = {
 	active: 'Активний',
-	pending: 'Очікує підтвердження',
 	blocked: 'Заблокований',
 	deleted: 'Видалений'
 };

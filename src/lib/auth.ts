@@ -1,7 +1,7 @@
 // Types mirror des-docs/openapi.yaml (User, AuthResponse, RegisterRequest).
 
 export type UserRole = "customer" | "moderator" | "admin" | "super_admin";
-export type UserStatus = "active" | "pending" | "blocked" | "deleted";
+export type UserStatus = "active" | "blocked" | "deleted";
 export type Locale = "uk" | "en";
 
 export interface User {
