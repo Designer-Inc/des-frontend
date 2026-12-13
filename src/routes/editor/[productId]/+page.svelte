@@ -37,6 +37,18 @@
 		unsafeSvgReason,
 		type DpiLevel
 	} from '#lib/editor/print-quality';
+	import { saveErrorMessage } from '#lib/editor/save-errors';
+	import {
+		MAX_FONT_SIZE,
+		MIN_FONT_SIZE,
+		TEXT_COLORS,
+		TEXT_COLOR_NAMES,
+		TEXT_MAX_LENGTH,
+		clampFontSize,
+		clampText,
+		contrastText,
+		textLength
+	} from '#lib/editor/text';
 	import type { PageData } from './$types';
 
 	interface UploadTicket {
@@ -84,6 +96,10 @@
 	let selectionMm = $state<{ width: number; height: number } | null>(null);
 
 	const OUT_OF_AREA = 'Об’єкт не може виходити за межі зони друку';
+	const TEXT_SHRUNK = 'Текст зменшено, щоб він вмістився в зону друку';
+	const TEXT_TOO_LONG = `Текст може містити до ${TEXT_MAX_LENGTH} символів`;
+	// Print area size in canvas px (ADR-0004), set once the canvas exists.
+	const areaPx = { width: 0, height: 0 };
 
 	let pxPerMm = $state(0);
 	let previewOpen = $state(false);
@@ -121,7 +137,8 @@
 	let layers = $state<Array<{ index: number; label: string }>>([]);
 	let selectedKind = $state<'textbox' | null>(null);
 	let textFont = $state<FontId>(DEFAULT_FONT);
-	let textColor = $state('#f2f2f2');
+	let textColor = $state('#111111');
+	let textContent = $state('');
 	let textSize = $state(48);
 	let textAlign = $state<'left' | 'center' | 'right'>('center');
 	let textBold = $state(false);
@@ -163,8 +180,9 @@
 			return;
 		}
 		selectedKind = 'textbox';
-		textFont = fontId((active as unknown as { fontFamily?: string }).fontFamily);
-		textColor = String((active as unknown as { fill?: string }).fill ?? '#f2f2f2');
+		textFont = fontId(active.fontFamily);
+		textContent = active.text ?? '';
+		textColor = String(active.fill ?? '#111111');
 		textSize = Number((active as unknown as { fontSize?: number }).fontSize ?? 48);
 		textAlign = (active as unknown as { textAlign?: 'left' | 'center' | 'right' }).textAlign ?? 'center';
 		textBold = (active as unknown as { fontWeight?: string }).fontWeight === 'bold';
@@ -210,14 +228,68 @@
 		if (historyIndex < history.length - 1) void restoreHistory(historyIndex + 1);
 	}
 
+	/**
+	 * Keeps a textbox inside the print area after its text or style changed:
+	 * slide it back, and if it is still too big, step the font size down.
+	 * Returns true when the font had to shrink.
+	 */
+	function fitText(target: FabricObject): boolean {
+		if (!fabric || !(target instanceof fabric.Textbox)) return false;
+		let shrunk = false;
+		for (let step = 0; step < 40; step++) {
+			target.setCoords();
+			const { dx, dy } = clampShift(target.getBoundingRect(), areaPx.width, areaPx.height);
+			if (dx || dy) {
+				target.set({ left: target.left + dx, top: target.top + dy });
+				target.setCoords();
+			}
+			if (isInside(target.getBoundingRect(), areaPx.width, areaPx.height)) break;
+			const size = target.fontSize ?? 48;
+			if (size <= MIN_FONT_SIZE) break;
+			target.set({ fontSize: Math.max(MIN_FONT_SIZE, Math.floor(size * 0.9)) });
+			target.initDimensions();
+			shrunk = true;
+		}
+		return shrunk;
+	}
+
 	function applyText(patch: Record<string, unknown>): void {
 		if (!canvas || !fabric) return;
 		const active = canvas.getActiveObject();
 		if (!(active instanceof fabric.Textbox)) return;
 		active.set(patch);
+		active.initDimensions();
+		if (fitText(active)) message = TEXT_SHRUNK;
 		canvas.requestRenderAll();
 		syncTextStyle();
 		capture();
+	}
+
+	/** Text typed into the side panel: the way to edit text with a screen reader or on a phone. */
+	function setText(value: string): void {
+		if (!canvas || !fabric) return;
+		const active = canvas.getActiveObject();
+		if (!(active instanceof fabric.Textbox)) return;
+		const text = clampText(value);
+		if (text !== value) message = TEXT_TOO_LONG;
+		active.set({ text });
+		active.initDimensions();
+		if (fitText(active)) message = TEXT_SHRUNK;
+		canvas.requestRenderAll();
+		syncTextStyle();
+		refreshLayers();
+		scheduleCapture();
+	}
+
+	/** Empty text is not allowed (FR-12), so a cleared textbox is removed. */
+	function dropIfEmpty(target: FabricObject): void {
+		if (!canvas || !fabric || !(target instanceof fabric.Textbox)) return;
+		if ((target.text ?? '').trim()) return;
+		canvas.remove(target);
+		canvas.discardActiveObject();
+		canvas.requestRenderAll();
+		isEmpty = canvas.getObjects().length === 0;
+		message = 'Порожній текст видалено';
 	}
 
 	async function applyFont(id: FontId): Promise<void> {
@@ -231,7 +303,7 @@
 		if (!supportsItalic(id)) patch.fontStyle = 'normal';
 		active.set(patch);
 		active.initDimensions();
-		active.setCoords();
+		if (fitText(active)) message = TEXT_SHRUNK;
 		canvas.requestRenderAll();
 		syncTextStyle();
 		capture();
@@ -313,6 +385,8 @@
 
 			const width = size.width;
 			const height = size.height;
+			areaPx.width = width;
+			areaPx.height = height;
 
 			canvas = new fabric.Canvas(canvasEl, {
 				width,
@@ -388,7 +462,22 @@
 				updateSelection();
 				scheduleCapture();
 			});
-			canvas.on('text:changed', scheduleCapture);
+			canvas.on('text:changed', ({ target }) => {
+				const text = target.text ?? '';
+				if (textLength(text) > TEXT_MAX_LENGTH) {
+					target.set({ text: clampText(text) });
+					if (target.hiddenTextarea) target.hiddenTextarea.value = target.text;
+					target.selectionStart = target.selectionEnd = target.text.length;
+					target.initDimensions();
+					message = TEXT_TOO_LONG;
+				}
+				if (fitText(target)) message = TEXT_SHRUNK;
+				textContent = target.text;
+				refreshLayers();
+				scheduleCapture();
+			});
+			// Fabric still talks to the textbox after this event, so remove it a tick later.
+			canvas.on('text:editing:exited', ({ target }) => void setTimeout(() => dropIfEmpty(target)));
 
 			// Scale the view to the available space; object coordinates stay in canvas px.
 			// On the mockup the zone's width comes from the placement, so the canvas fills it.
@@ -545,7 +634,8 @@
 			width: width * 0.6,
 			fontFamily: DEFAULT_FONT,
 			fontSize: 48,
-			fill: '#f2f2f2',
+			// Light grey text vanished on white products; start with a readable colour.
+			fill: contrastText(data.variant?.colorHex),
 			textAlign: 'center',
 			splitByGrapheme: true
 		});
@@ -614,7 +704,7 @@
 			return designId;
 		} catch (cause) {
 			savedMessage =
-				cause instanceof ApiError ? cause.message : 'Не вдалося зберегти макет';
+				cause instanceof ApiError ? saveErrorMessage(cause) : 'Не вдалося зберегти макет';
 			return null;
 		} finally {
 			saving = false;
@@ -722,6 +812,20 @@
 				{#if selectedKind === 'textbox'}
 					<div class="text-panel">
 						<label class="field">
+							Текст
+							<textarea
+								rows="2"
+								maxlength={TEXT_MAX_LENGTH}
+								value={textContent}
+								oninput={(event) => setText(event.currentTarget.value)}
+								onblur={() => {
+									const active = canvas?.getActiveObject();
+									if (active) dropIfEmpty(active);
+								}}
+							></textarea>
+							<span class="hint">{textLength(textContent)}/{TEXT_MAX_LENGTH}</span>
+						</label>
+						<label class="field">
 							Шрифт
 							<select value={textFont} onchange={(event) => void applyFont(fontId(event.currentTarget.value))}>
 								{#each EDITOR_FONTS as font (font.id)}
@@ -729,22 +833,38 @@
 								{/each}
 							</select>
 						</label>
-						<div class="tool-row">
-							<label class="field">
-								Колір
-								<input type="color" value={textColor} oninput={(event) => applyText({ fill: event.currentTarget.value })} />
+						<fieldset class="colors">
+							<legend>Колір</legend>
+							{#each TEXT_COLORS as color (color)}
+								<button
+									type="button"
+									class="swatch"
+									style:--swatch={color}
+									aria-label={TEXT_COLOR_NAMES[color]}
+									title={TEXT_COLOR_NAMES[color]}
+									aria-pressed={textColor.toLowerCase() === color}
+									onclick={() => applyText({ fill: color })}
+								></button>
+							{/each}
+							<label class="swatch custom" title="Свій колір">
+								<span class="visually-hidden">Свій колір</span>
+								<input type="color" value={textColor} onchange={(event) => applyText({ fill: event.currentTarget.value })} />
 							</label>
-							<label class="field">
-								Розмір
-								<input
-									type="number"
-									min="8"
-									max="300"
-									value={textSize}
-									onchange={(event) => applyText({ fontSize: Number(event.currentTarget.value) })}
-								/>
-							</label>
-						</div>
+						</fieldset>
+						<label class="field">
+							Розмір, px
+							<input
+								type="number"
+								min={MIN_FONT_SIZE}
+								max={MAX_FONT_SIZE}
+								value={textSize}
+								onchange={(event) => {
+									const size = clampFontSize(Number(event.currentTarget.value));
+									event.currentTarget.value = String(size);
+									applyText({ fontSize: size });
+								}}
+							/>
+						</label>
 						<div class="tool-row">
 							<button type="button" class="secondary" aria-label="Вирівняти ліворуч" aria-pressed={textAlign === 'left'} onclick={() => applyText({ textAlign: 'left' })}>←</button>
 							<button type="button" class="secondary" aria-label="Вирівняти по центру" aria-pressed={textAlign === 'center'} onclick={() => applyText({ textAlign: 'center' })}>↔</button>
@@ -1092,6 +1212,65 @@
 		padding: 0.75rem;
 		border: 1px solid var(--divider);
 		border-radius: var(--radius-md);
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.text-panel textarea {
+		width: 100%;
+		resize: vertical;
+		font: inherit;
+	}
+
+	.colors {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.colors legend {
+		margin-bottom: 0.35rem;
+		padding: 0;
+	}
+
+	.swatch {
+		position: relative;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 2px solid var(--border);
+		border-radius: 50%;
+		background: var(--swatch);
+		cursor: pointer;
+	}
+
+	.swatch[aria-pressed='true'] {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	.swatch.custom {
+		overflow: hidden;
+		background: conic-gradient(#d64545, #f2b705, #2e7d32, #2255aa, #d64545);
+	}
+
+	.swatch.custom input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		cursor: pointer;
 	}
 
 	.layers {
