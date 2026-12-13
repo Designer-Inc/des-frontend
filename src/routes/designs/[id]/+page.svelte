@@ -69,6 +69,7 @@
 		if (!design || !requireLogin()) return;
 		forking = true;
 		notice = null;
+		actionError = null;
 		try {
 			const copy = await api<DesignDetail>(`/designs/${encodeURIComponent(design.id)}/fork`, {
 				method: 'POST'
@@ -90,6 +91,7 @@
 		if (!design || !requireLogin()) return;
 		reporting = true;
 		notice = null;
+		actionError = null;
 		try {
 			await api(`/designs/${encodeURIComponent(design.id)}/reports`, {
 				method: 'POST',
