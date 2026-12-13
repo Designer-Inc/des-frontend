@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { PUBLIC_FESTIVE } from '$app/env/public';
 	import { onNavigate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { onMount } from 'svelte';
 	import IntroSplash from '#lib/components/IntroSplash.svelte';
+	import SnowOverlay from '#lib/components/SnowOverlay.svelte';
+	import { isFestive, parseFestiveMode } from '#lib/season';
 	import type { LayoutProps } from './$types';
 	import { cart } from '#lib/cart.svelte';
 	import { jsonLdScript, siteJsonLd } from '#lib/seo';
@@ -12,6 +15,11 @@
 	let { children }: LayoutProps = $props();
 
 	const current = $derived(page.url.pathname);
+	const festive = isFestive(new Date(), parseFestiveMode(PUBLIC_FESTIVE));
+	// Snow would get in the way of the editor canvas and the payment form.
+	const showSnow = $derived(
+		festive && !current.startsWith('/editor') && !current.startsWith('/checkout')
+	);
 	const isAdmin = $derived(session.has('admin:orders'));
 	const isModerator = $derived(session.has('moderation:review'));
 	const siteSchema = $derived(jsonLdScript(siteJsonLd(page.url.origin)));
@@ -69,7 +77,7 @@
 
 <div class="nav-progress" class:nav-progress-active={navigating.to !== null} aria-hidden="true"></div>
 
-<div class="site-shell">
+<div class="site-shell" data-season={festive ? 'winter' : undefined}>
 	<a class="skip-link" href="#main">Перейти до вмісту</a>
 
 	<header class="site-header">
@@ -134,6 +142,8 @@
 </header>
 
 {@render children()}
+
+{#if showSnow}<SnowOverlay />{/if}
 
 	<footer class="site-footer">
 	<div class="container footer-inner">
