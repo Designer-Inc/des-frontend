@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { productName } from '#lib/i18n-catalog';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -262,7 +263,7 @@
 						<span class={`badge status-${design.status}`}>{STATUS_LABELS[design.status] ?? design.status}</span>
 						<h1 style="margin: 0">{design.title ?? 'Без назви'}</h1>
 						<p style="margin: 0">
-							{design.baseProduct?.name ?? 'Товар'} · {design.author.fullName}
+							{design.baseProduct ? productName(design.baseProduct) : 'Товар'} · {design.author.fullName}
 						</p>
 					</div>
 				</div>

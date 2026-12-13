@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { productName } from '#lib/i18n-catalog';
 	import type { StaticCanvas } from 'fabric';
 	import { canvasSize, normalizeCanvas, printPlacement, type DesignCanvas } from '#lib/design-preview';
 
@@ -59,7 +60,7 @@
 </script>
 
 <figure class="mockup" style={`--x:${placement.x}%;--y:${placement.y}%;--w:${placement.w}%`}>
-	<img src={art} alt={product.name} />
+	<img src={art} alt={productName(product)} />
 	<div class="print" aria-label="Макет на товарі">
 		<canvas bind:this={canvasEl}></canvas>
 	</div>

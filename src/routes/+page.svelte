@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { categoryPath, formatPrice, productPath } from '#lib/catalog';
 	import { productArt } from '#lib/product-art';
+	import { productName } from '#lib/i18n-catalog';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -85,7 +86,7 @@
 								<div class="product-card-media">
 									<img
 										src={product.coverImageUrl ?? productArt(product)}
-										alt={product.name}
+										alt={productName(product)}
 										loading="lazy"
 										width="600"
 										height="600"
@@ -95,7 +96,7 @@
 									{#if product.category}
 										<span class="product-card-category">{product.category.name}</span>
 									{/if}
-									<span class="product-card-name">{product.name}</span>
+									<span class="product-card-name">{productName(product)}</span>
 									<span class="product-card-price">
 										{formatPrice(product.basePriceMinor, product.currency)}
 									</span>
