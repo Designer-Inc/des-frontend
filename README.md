@@ -63,3 +63,18 @@ docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 git .
 ## Контракт
 
 Джерело істини: [Designer-Inc/des-docs](https://github.com/Designer-Inc/des-docs), зокрема `adr/0006-sveltekit-hybrid.md`.
+
+## Команда
+
+Склад на момент релізу v1.0.2.
+
+| Учасник | Роль |
+| --- | --- |
+| Владислав Майданюк | PM/PO |
+| Євгеній Цасюк | BA |
+| Артем Сириця | UX/UI |
+| Роман Кордибан | Tech Lead, Scrum Master |
+| Микита Павлюк | Frontend |
+| Богдан Луханін | Backend |
+| Влад Курашев | Backend |
+| Артем Приутеса | QA |
